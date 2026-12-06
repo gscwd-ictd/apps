@@ -62,6 +62,14 @@ const styles = StyleSheet.create({
   w9_5: { width: '9.5%' },
   w7: { width: '7%' },
   w5_6: { width: '5.6%' },
+  // work experience columns (sum 100%)
+  weDates: { width: '16%' },
+  wePosition: { width: '25%' },
+  weCompany: { width: '24%' },
+  weSalary: { width: '9%' },
+  weGrade: { width: '8.5%' },
+  weStatus: { width: '10%' },
+  weGov: { width: '7.5%' },
 });
 
 Font.register({
@@ -91,7 +99,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
             styles.horizontalCenter,
             styles.borderRight,
             styles.inputValue,
-            styles.w17_2,
+            styles.weDates,
             { padding: '0', flexDirection: 'row' },
           ]}
         >
@@ -111,7 +119,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
             styles.inputValue,
             styles.borderRight,
             styles.horizontalCenter,
-            styles.w31_9,
+            styles.wePosition,
             { flexDirection: 'row' },
           ]}
         >
@@ -121,21 +129,25 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Company Name */}
-        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w31_9]}>
+        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weCompany]}>
           <View style={[styles.verticalCenter]}>
             <Text>{experience.companyName || 'N/A'}</Text>
           </View>
         </View>
 
         {/* Monthly Salary */}
-        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w5_6, { padding: 0 }]}>
+        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weSalary, { padding: 0 }]}>
           <View style={[styles.verticalCenter]}>
-            <Text>{experience.monthlySalary || 'N/A'}</Text>
+            <Text>
+              {experience.monthlySalary
+                ? Number(experience.monthlySalary).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+                : 'N/A'}
+            </Text>
           </View>
         </View>
 
         {/* Salary Grade / Increment */}
-        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w5_6, { padding: 1 }]}>
+        <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weGrade, { padding: 1 }]}>
           <View style={[styles.verticalCenter]}>
             <Text>{experience.salaryGrade || 'N/A'}</Text>
           </View>
@@ -147,7 +159,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
             styles.borderRight,
             styles.inputValue,
             styles.horizontalCenter,
-            styles.w9_5,
+            styles.weStatus,
             { fontSize: 6.2, padding: 0 },
           ]}
         >
@@ -157,7 +169,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Gov't Service */}
-        <View style={[styles.inputValue, styles.horizontalCenter, styles.w9_5, { padding: 0 }]}>
+        <View style={[styles.inputValue, styles.horizontalCenter, styles.weGov, { padding: 0 }]}>
           <View style={[styles.verticalCenter]}>
             <Text>{experience.isGovernmentService ? 'Y' : 'N'}</Text>
           </View>
@@ -181,7 +193,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
               styles.horizontalCenter,
               styles.borderRight,
               styles.inputValue,
-              styles.w17_2,
+              styles.weDates,
               { padding: '0', flexDirection: 'row' },
             ]}
           >
@@ -201,7 +213,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
               styles.inputValue,
               styles.borderRight,
               styles.horizontalCenter,
-              styles.w31_9,
+              styles.wePosition,
               { flexDirection: 'row' },
             ]}
           >
@@ -211,21 +223,21 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
           </View>
 
           {/* Company Name */}
-          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w31_9]}>
+          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weCompany]}>
             <View style={[styles.verticalCenter]}>
               <Text>N/A</Text>
             </View>
           </View>
 
           {/* Monthly Salary */}
-          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w5_6, { padding: 0 }]}>
+          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weSalary, { padding: 0 }]}>
             <View style={[styles.verticalCenter]}>
               <Text>N/A</Text>
             </View>
           </View>
 
           {/* Salary Grade / Increment */}
-          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.w5_6, { padding: 1 }]}>
+          <View style={[styles.borderRight, styles.inputValue, styles.horizontalCenter, styles.weGrade, { padding: 1 }]}>
             <View style={[styles.verticalCenter]}>
               <Text>N/A</Text>
             </View>
@@ -237,7 +249,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
               styles.borderRight,
               styles.inputValue,
               styles.horizontalCenter,
-              styles.w9_5,
+              styles.weStatus,
               { fontSize: 6.2, padding: 0 },
             ]}
           >
@@ -247,7 +259,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
           </View>
 
           {/* Gov't Service */}
-          <View style={[styles.inputValue, styles.horizontalCenter, styles.w9_5, { padding: 0 }]}>
+          <View style={[styles.inputValue, styles.horizontalCenter, styles.weGov, { padding: 0 }]}>
             <View style={[styles.verticalCenter]}>
               <Text>N/A</Text>
             </View>
@@ -271,7 +283,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
       {/* Work Experience Header */}
       <View style={[styles.borderTop, { flexDirection: 'row', alignItems: 'stretch' }]}>
         {/* Inclusive Dates */}
-        <View style={[styles.horizontalCenter, styles.borderRight, styles.inputKey, styles.w17_2, { padding: '0' }]}>
+        <View style={[styles.horizontalCenter, styles.borderRight, styles.inputKey, styles.weDates, { padding: '0' }]}>
           <View style={[styles.horizontalCenter, { padding: '8 5', flexDirection: 'row' }]}>
             <Text style={[styles.verticalCenter]}>28.</Text>
             <View style={[styles.w100, { textAlign: 'center' }]}>
@@ -294,7 +306,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
 
         {/* Position Title */}
         <View
-          style={[styles.inputKey, styles.borderRight, styles.horizontalCenter, styles.w31_9, { flexDirection: 'row' }]}
+          style={[styles.inputKey, styles.borderRight, styles.horizontalCenter, styles.wePosition, { flexDirection: 'row' }]}
         >
           <View style={[styles.verticalCenter, styles.horizontalCenter, styles.w100]}>
             <Text>POSITION TITLE</Text>
@@ -303,7 +315,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Company Name */}
-        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.w31_9]}>
+        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.weCompany]}>
           <View style={[styles.verticalCenter]}>
             <Text>DEPARTMENT / AGENCY / OFFICE / COMPANY</Text>
             <Text>(Write in full/Do not abbreviate)</Text>
@@ -311,14 +323,14 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Monthly Salary */}
-        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.w5_6, { padding: 0 }]}>
+        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.weSalary, { padding: 0 }]}>
           <View style={[styles.verticalCenter]}>
             <Text style={{ fontSize: 5.7 }}>MONTHLY SALARY</Text>
           </View>
         </View>
 
         {/* Salary Grade / Increment */}
-        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.w5_6, { padding: 1 }]}>
+        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.weGrade, { padding: 1 }]}>
           <View style={[styles.verticalCenter]}>
             <Text style={{ fontSize: 4.7 }}>
               SALARY/ JOB/ PAY GRADE (if applicable)& STEP (Format &quot;00-0&quot;)/ INCREMENT
@@ -327,7 +339,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Status of Appointment */}
-        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.w9_5, { padding: 0 }]}>
+        <View style={[styles.borderRight, styles.inputKey, styles.horizontalCenter, styles.weStatus, { padding: 0 }]}>
           <View style={[styles.verticalCenter, { fontSize: 5.7 }]}>
             <Text>STATUS OF</Text>
             <Text>APPOINTMENT</Text>
@@ -335,7 +347,7 @@ export const WorkExperiencePdf = ({ formatDate, workExperience }: WorkExperience
         </View>
 
         {/* Gov't Service */}
-        <View style={[styles.inputKey, styles.horizontalCenter, styles.w9_5, { padding: 0 }]}>
+        <View style={[styles.inputKey, styles.horizontalCenter, styles.weGov, { padding: 0 }]}>
           <View style={[styles.verticalCenter, { fontSize: 5.7 }]}>
             <Text>GOV&apos;T</Text>
             <Text>SERVICE</Text>
