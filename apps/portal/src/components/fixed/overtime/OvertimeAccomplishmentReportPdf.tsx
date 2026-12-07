@@ -160,7 +160,7 @@ export const OvertimeAccomplishmentReportPdf = ({ overtimeAccomplishmentReport }
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 fontSize: 9,
-                paddingTop: 10,
+                marginTop: -20,
                 paddingLeft: 35,
                 paddingRight: 35,
               }}
@@ -201,7 +201,7 @@ export const OvertimeAccomplishmentReportPdf = ({ overtimeAccomplishmentReport }
                 }}
               >
                 <Image
-                  style={{ width: 80, marginBottom: -10 }}
+                  style={{ width: 80, marginBottom: -20 }}
                   src={
                     process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeAccomplishmentReport?.employeeSignature
                       ? process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeAccomplishmentReport?.employeeSignature
@@ -241,7 +241,7 @@ export const OvertimeAccomplishmentReportPdf = ({ overtimeAccomplishmentReport }
                 }}
               >
                 <Image
-                  style={{ width: 80, marginBottom: -10 }}
+                  style={{ width: 80, marginBottom: -20 }}
                   src={
                     process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeAccomplishmentReport?.supervisorSignature
                       ? process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeAccomplishmentReport?.supervisorSignature
