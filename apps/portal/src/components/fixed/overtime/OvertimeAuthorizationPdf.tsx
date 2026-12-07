@@ -283,7 +283,7 @@ export const OvertimeAuthorizationPdf = ({ overtimeAuthorizationReport }: PdfPro
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 fontSize: 9,
-                paddingTop: 20,
+                marginTop: -20,
                 paddingLeft: 35,
                 paddingRight: 35,
               }}
@@ -323,7 +323,7 @@ export const OvertimeAuthorizationPdf = ({ overtimeAuthorizationReport }: PdfPro
                 }}
               >
                 <Image
-                  style={{ width: 80, marginBottom: -10 }}
+                  style={{ width: 80, marginBottom: -20 }}
                   src={
                     process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                     overtimeAuthorizationReport?.signatories?.employeeSignature
@@ -395,7 +395,7 @@ export const OvertimeAuthorizationPdf = ({ overtimeAuthorizationReport }: PdfPro
                 }}
               >
                 <Image
-                  style={{ width: 80, marginBottom: -10 }}
+                  style={{ width: 80, marginBottom: -20 }}
                   src={
                     process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                     overtimeAuthorizationReport?.signatories?.supervisorSignature

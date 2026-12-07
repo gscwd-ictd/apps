@@ -914,7 +914,7 @@ export const OvertimeSummaryReportPdfEdit = ({
                   }}
                 >
                   <Image
-                    style={{ width: 80, marginBottom: -10 }}
+                    style={{ width: 80, marginBottom: -30 }}
                     src={
                       process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                       overtimeSummaryReport?.signatories?.preparedBy?.signature
@@ -956,7 +956,7 @@ export const OvertimeSummaryReportPdfEdit = ({
                   }}
                 >
                   <Image
-                    style={{ width: 80, marginBottom: -10 }}
+                    style={{ width: 80, marginBottom: -30 }}
                     src={
                       process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeSummaryReport?.signatories?.notedBy?.signature
                         ? process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
@@ -999,7 +999,7 @@ export const OvertimeSummaryReportPdfEdit = ({
                   {overtimeSummaryReport?.signatories?.approvedBy?.position !== 'Chairman' ? (
                     <>
                       <Image
-                        style={{ width: 80, marginBottom: -10 }}
+                        style={{ width: 80, marginBottom: -30 }}
                         src={
                           process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                           overtimeSummaryReport?.signatories?.approvedBy?.signature

@@ -988,7 +988,7 @@ export const OvertimeSummaryReportPdf = ({
                   flexDirection: 'row',
                   justifyContent: 'space-between',
                   fontSize: 9,
-                  paddingTop: 10,
+                  marginTop: -20,
                   paddingLeft: 35,
                   paddingRight: 35,
                 }}
@@ -1005,7 +1005,7 @@ export const OvertimeSummaryReportPdf = ({
                   }}
                 >
                   <Image
-                    style={{ width: 80, marginBottom: -10 }}
+                    style={{ width: 80, marginBottom: -20 }}
                     src={
                       process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                       overtimeSummaryReport?.signatories?.preparedBy?.signature
@@ -1047,7 +1047,7 @@ export const OvertimeSummaryReportPdf = ({
                   }}
                 >
                   <Image
-                    style={{ width: 80, marginBottom: -10 }}
+                    style={{ width: 80, marginBottom: -20 }}
                     src={
                       process.env.NEXT_PUBLIC_IMAGE_SERVER_URL + overtimeSummaryReport?.signatories?.notedBy?.signature
                         ? process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
@@ -1088,7 +1088,7 @@ export const OvertimeSummaryReportPdf = ({
                 >
                   {overtimeSummaryReport?.signatories?.approvedBy?.position !== 'Chairman' ? (
                     <Image
-                      style={{ width: 80, marginBottom: -10 }}
+                      style={{ width: 80, marginBottom: -20 }}
                       src={
                         process.env.NEXT_PUBLIC_IMAGE_SERVER_URL +
                         overtimeSummaryReport?.signatories?.approvedBy?.signature
