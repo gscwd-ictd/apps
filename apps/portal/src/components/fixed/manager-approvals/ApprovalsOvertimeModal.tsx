@@ -96,7 +96,7 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
   const [canStillRemoveEmployee, setCanStillRemoveEmployee] = useState<boolean>(true);
   const [actualHours, setActualHours] = useState<number>(0);
   const [finalEmployeeList, setFinalEmployeeList] = useState<Array<EmployeeOvertimeDetail>>([]);
-
+  const [currentRenderedHours, setCurrentRenderedHours] = useState<number>(0); // props for rendered hours in ApprovalAccomplishmentModal
   const overtimeDetailsUrl = `${process.env.NEXT_PUBLIC_EMPLOYEE_MONITORING_URL}/v1/overtime/${employeeDetails.employmentDetails.userId}/approval/${selectedOvertimeId}`;
 
   const {
@@ -236,10 +236,11 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
     setOvertimeAccomplishmentModalIsOpen(false);
   };
 
-  const handleEmployeeAccomplishment = (employeeId: string, employeeName: string) => {
+  const handleEmployeeAccomplishment = (employeeId: string, employeeName: string, renderedHours: number) => {
     setOvertimeAccomplishmentEmployeeId(employeeId);
     setOvertimeAccomplishmentEmployeeName(employeeName);
     setOvertimeAccomplishmentApplicationId(overtimeDetails.id);
+    setCurrentRenderedHours(renderedHours); // to be passed as props to ApprovalAccomplishmentModal
     setOvertimeAccomplishmentModalIsOpen(true);
   };
 
@@ -550,7 +551,11 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
                                     size={'sm'}
                                     loading={false}
                                     onClick={(e) =>
-                                      handleEmployeeAccomplishment(employee.employeeId, employee.fullName)
+                                      handleEmployeeAccomplishment(
+                                        employee.employeeId,
+                                        employee.fullName,
+                                        employee.encodedHours
+                                      )
                                     }
                                   >
                                     Accomplishment
@@ -680,6 +685,7 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
             modalState={overtimeAccomplishmentModalIsOpen}
             setModalState={setOvertimeAccomplishmentModalIsOpen}
             closeModalAction={closeAccomplishmentModal}
+            renderedHours={currentRenderedHours}
           />
         </Modal.Body>
         <Modal.Footer>

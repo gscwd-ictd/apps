@@ -23,6 +23,7 @@ type ModalProps = {
   modalState: boolean;
   setModalState: React.Dispatch<React.SetStateAction<boolean>>;
   closeModalAction: () => void;
+  renderedHours: number;
 };
 
 const approvalAction: Array<SelectOption> = [
@@ -30,7 +31,12 @@ const approvalAction: Array<SelectOption> = [
   { label: 'Disapprove', value: `${OvertimeAccomplishmentStatus.DISAPPROVED}` },
 ];
 
-export const ApprovalAccomplishmentModal = ({ modalState, setModalState, closeModalAction }: ModalProps) => {
+export const ApprovalAccomplishmentModal = ({
+  modalState,
+  setModalState,
+  closeModalAction,
+  renderedHours = 0,
+}: ModalProps) => {
   const {
     overtimeAccomplishmentModalIsOpen,
     overtimeAccomplishmentEmployeeId,
@@ -367,7 +373,9 @@ export const ApprovalAccomplishmentModal = ({ modalState, setModalState, closeMo
                         </label>
                         <label className="text-md font-medium">
                           Total Hours:
-                          {` ${accomplishmentDetails?.computedEncodedHours?.toFixed(2)} Hour(s)`}
+                          {/* old value taken from employee accomplishment details, now using renderedHours prop to display the approved hours */}
+                          {/* {` ${accomplishmentDetails?.computedEncodedHours?.toFixed(2)} Hour(s)`}  */}
+                          {` ${renderedHours?.toFixed(2)} Hour(s)`}
                         </label>
                       </div>
                     </div>
@@ -422,7 +430,8 @@ export const ApprovalAccomplishmentModal = ({ modalState, setModalState, closeMo
                           max={
                             watch('status') === OvertimeAccomplishmentStatus.DISAPPROVED
                               ? '0'
-                              : accomplishmentDetails?.computedEncodedHours?.toFixed(2)
+                              : // : accomplishmentDetails?.computedEncodedHours?.toFixed(2)
+                                renderedHours?.toFixed(2)
                           }
                           step={0.01}
                           min={watch('status') === OvertimeAccomplishmentStatus.DISAPPROVED ? '0' : '0.1'}
