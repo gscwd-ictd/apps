@@ -78,6 +78,11 @@ export function MySelectList({
     multiple ? onChange([]) : onChange(undefined);
   };
 
+  const clearSearch = () => {
+    setSearchedInput('');
+    setSearchedItem([]); // new array reference re-triggers the effect, which restores the full options list
+  };
+
   // add the value to the array
   const selectOption = (option: SelectOption) => {
     if (multiple) {
@@ -85,9 +90,11 @@ export function MySelectList({
         onChange(value.filter((o) => o.value !== option.value)); //! check this code
       } else {
         onChange([...value, option]);
+        clearSearch(); // clear the search box after adding an employee
       }
     } else if (multiple === false) {
       if (option !== value) onChange(option);
+      clearSearch();
     }
   };
 

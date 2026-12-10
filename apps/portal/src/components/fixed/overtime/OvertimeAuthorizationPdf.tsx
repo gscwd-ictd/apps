@@ -283,7 +283,7 @@ export const OvertimeAuthorizationPdf = ({ overtimeAuthorizationReport }: PdfPro
                 flexDirection: 'row',
                 justifyContent: 'space-between',
                 fontSize: 9,
-                marginTop: -20,
+                paddingTop: 20,
                 paddingLeft: 35,
                 paddingRight: 35,
               }}
