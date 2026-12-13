@@ -7,7 +7,7 @@ import { useSWRConfig } from 'swr';
 import { useLeaveStore } from '../../../store/leave.store';
 import { useEmployeeStore } from '../../../store/employee.store';
 import { useLeaveLedgerStore } from 'apps/portal/src/store/leave-ledger.store';
-import { putPortal } from 'apps/portal/src/utils/helpers/portal-axios-helper';
+import { putEms } from 'apps/portal/src/utils/helpers/portal-axios-helper';
 import UseWindowDimensions from 'libs/utils/src/lib/functions/WindowDimensions';
 import { DateFormatter } from 'libs/utils/src/lib/functions/DateFormatter';
 import { LeaveName, LeaveStatus } from 'libs/utils/src/lib/enums/leave.enum';
@@ -177,7 +177,7 @@ export const EditLeaveModal = ({ modalState, setModalState, closeModalAction, on
     }
 
     setSaving(true);
-    const { error: putError, result } = await putPortal(`/v1/leave-application/${info?.id}`, data);
+    const { error: putError, result } = await putEms(`/v1/leave-application/${info?.id}`, data);
     setSaving(false);
     if (putError) return setError(typeof result === 'string' ? result : 'Failed to save the changes.');
 
