@@ -163,10 +163,10 @@ export const OvertimeSupervisorAccomplishmentModal = ({ modalState, setModalStat
                         <label className="text-md font-medium">
                           End: {DateTimeFormatter(accomplishmentDetails?.encodedTimeOut)}
                         </label>
-                        <label className="text-md font-medium">
+                        {/* <label className="text-md font-medium">
                           Total Hours:
                           {` ${Number(accomplishmentDetails?.computedEncodedHours).toFixed(2)} Hour(s)`}
-                        </label>
+                        </label> */}
                       </div>
                     </div>
 
