@@ -112,23 +112,28 @@ export default function EmployeesRoll({ roll }: EmployeesRollProps) {
       enableColumnFilter: false,
       cell: (props) => UseRenderAvatarInTable(props.row.original.avatarUrl, props.row.original.fullName),
     }),
+    columnHelper.accessor('companyId', {
+      enableSorting: true,
+      header: 'Company ID',
+      cell: (info) => info.getValue() || '--',
+    }),
     columnHelper.accessor('fullName', {
-      enableSorting: false,
+      enableSorting: true,
       header: 'Full Name',
       cell: (info) => info.getValue(),
     }),
     columnHelper.accessor('positionTitle', {
-      enableSorting: false,
+      enableSorting: true,
       header: 'Position Title',
       cell: (info) => info.getValue(),
     }),
     columnHelper.accessor('assignment.name', {
-      enableSorting: false,
+      enableSorting: true,
       header: 'Assignment',
       cell: (info) => info.getValue(),
     }),
     columnHelper.accessor('natureOfAppointment', {
-      enableSorting: false,
+      enableSorting: true,
       header: 'Nature of Appointment',
       cell: (info) => UseRenderBadgePill(UseCapitalizer(info.getValue())),
     }),
