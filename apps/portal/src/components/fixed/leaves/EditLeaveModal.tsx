@@ -42,7 +42,9 @@ export const isLeaveEditable = (status?: string, leaveName?: string) =>
   leaveName !== LeaveName.MONETIZATION &&
   leaveName !== LeaveName.TERMINAL;
 
-const inputClass = 'w-full text-slate-500 text-md border-slate-300 rounded';
+const inputClass = 'w-full text-slate-700 text-md border border-slate-300 rounded px-3 py-2';
+const labelClass = 'text-slate-500 text-md font-medium';
+const fieldClass = 'flex flex-col gap-2';
 
 export const EditLeaveModal = ({ modalState, setModalState, closeModalAction, onSaved }: EditLeaveModalProps) => {
   const { leaveIndividualDetail, leaveDates, leaveDateFrom, leaveDateTo, overlappingLeaveCount, pendingLeaves } =
@@ -220,7 +222,7 @@ export const EditLeaveModal = ({ modalState, setModalState, closeModalAction, on
           </h3>
         </Modal.Header>
         <Modal.Body>
-          <div className="w-full flex flex-col gap-4 px-4 pb-4">
+          <div className="w-full flex flex-col gap-6 px-4 pb-4">
             <AlertNotification
               alertType="info"
               notifMessage="You can edit this application until the HRMO certifies it. The leave type cannot be changed."
@@ -230,65 +232,80 @@ export const EditLeaveModal = ({ modalState, setModalState, closeModalAction, on
 
             {/* leave type (locked) */}
             <div className="flex flex-col gap-1">
-              <label className="text-slate-500 text-md">Leave Type</label>
+              <label className={labelClass}>Leave Type:</label>
               <input className={`${inputClass} bg-slate-100 cursor-not-allowed`} value={leaveName} disabled readOnly />
             </div>
 
             {/* details per leave type */}
             {LOCATION_LEAVES.includes(leaveName) ? (
-              <div className="flex flex-col gap-2">
-                <label className="text-slate-500 text-md">Where will the leave be spent?</label>
-                <div className="flex flex-wrap gap-4">
-                  {radio('placeType', 'Philippines', 'Within the Philippines', placeType, setPlaceType)}
-                  {radio('placeType', 'Abroad', 'Abroad', placeType, setPlaceType)}
+              <>
+                <div className={fieldClass}>
+                  <label className={labelClass}>Location: Where will the leave be spent?</label>
+                  <div className="flex flex-wrap gap-4">
+                    {radio('placeType', 'Philippines', 'Within the Philippines', placeType, setPlaceType)}
+                    {radio('placeType', 'Abroad', 'Abroad', placeType, setPlaceType)}
+                  </div>
                 </div>
-                <input
-                  className={inputClass}
-                  placeholder={placeType === 'Abroad' ? 'Country / place abroad' : 'Place within the Philippines'}
-                  value={place}
-                  onChange={(e) => setPlace(e.target.value)}
-                />
-              </div>
+                <div className={fieldClass}>
+                  <label className={labelClass}>Specific Details:</label>
+                  <input
+                    className={inputClass}
+                    placeholder={placeType === 'Abroad' ? 'Country / place abroad' : 'Place within the Philippines'}
+                    value={place}
+                    onChange={(e) => setPlace(e.target.value)}
+                  />
+                </div>
+              </>
             ) : null}
 
             {leaveName === LeaveName.SICK ? (
-              <div className="flex flex-col gap-2">
-                <label className="text-slate-500 text-md">Sick leave</label>
-                <div className="flex flex-wrap gap-4">
-                  {radio('hospital', 'inHospital', 'In Hospital', hospital, setHospital)}
-                  {radio('hospital', 'outPatient', 'Out Patient', hospital, setHospital)}
+              <>
+                <div className={fieldClass}>
+                  <label className={labelClass}>Sick Leave:</label>
+                  <div className="flex flex-wrap gap-4">
+                    {radio('hospital', 'inHospital', 'In Hospital', hospital, setHospital)}
+                    {radio('hospital', 'outPatient', 'Out Patient', hospital, setHospital)}
+                  </div>
                 </div>
-                <input
-                  className={inputClass}
-                  placeholder="Specify the illness"
-                  value={illness}
-                  onChange={(e) => setIllness(e.target.value)}
-                />
-              </div>
+                <div className={fieldClass}>
+                  <label className={labelClass}>Specific Details (Illness):</label>
+                  <input
+                    className={inputClass}
+                    placeholder="Specify the illness"
+                    value={illness}
+                    onChange={(e) => setIllness(e.target.value)}
+                  />
+                </div>
+              </>
             ) : null}
 
             {leaveName === LeaveName.STUDY ? (
-              <div className="flex flex-col gap-2">
-                <label className="text-slate-500 text-md">Study leave</label>
-                <div className="flex flex-wrap gap-4">
-                  {radio('study', 'master', `Completion of Master's Degree`, study, setStudy)}
-                  {radio('study', 'bar', 'BAR/Board Examination Review', study, setStudy)}
-                  {radio('study', 'other', 'Other', study, setStudy)}
+              <>
+                <div className={fieldClass}>
+                  <label className={labelClass}>Study Leave:</label>
+                  <div className="flex flex-wrap gap-4">
+                    {radio('study', 'master', `Completion of Master's Degree`, study, setStudy)}
+                    {radio('study', 'bar', 'BAR/Board Examination Review', study, setStudy)}
+                    {radio('study', 'other', 'Other', study, setStudy)}
+                  </div>
                 </div>
                 {study === 'other' ? (
-                  <input
-                    className={inputClass}
-                    placeholder="Specify"
-                    value={studyOther}
-                    onChange={(e) => setStudyOther(e.target.value)}
-                  />
+                  <div className={fieldClass}>
+                    <label className={labelClass}>Specific Details:</label>
+                    <input
+                      className={inputClass}
+                      placeholder="Specify"
+                      value={studyOther}
+                      onChange={(e) => setStudyOther(e.target.value)}
+                    />
+                  </div>
                 ) : null}
-              </div>
+              </>
             ) : null}
 
             {leaveName === LeaveName.SPECIAL_LEAVE_BENEFITS_FOR_WOMEN ? (
               <div className="flex flex-col gap-2">
-                <label className="text-slate-500 text-md">Illness</label>
+                <label className={labelClass}>Specific Details (Illness):</label>
                 <input
                   className={inputClass}
                   placeholder="Specify the illness"
@@ -300,7 +317,7 @@ export const EditLeaveModal = ({ modalState, setModalState, closeModalAction, on
 
             {/* leave dates */}
             <div className="flex flex-col gap-2">
-              <label className="text-slate-500 text-md">Leave Dates</label>
+              <label className={labelClass}>Leave Dates:</label>
               <p className="text-md text-slate-700">
                 {isRange && info?.leaveDates?.length
                   ? `${DateFormatter(info.leaveDates[0], 'MM-DD-YYYY')} - ${DateFormatter(
