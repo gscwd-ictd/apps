@@ -17,9 +17,13 @@ export default function Index({ children }: CaslProviderProps) {
   const { userProfile } = useContext(AuthmiddlewareContext);
 
   const ability = defineAbility<AppAbility>((can) => {
-    const userAccessArr = userProfile?.userAccess?.map((access) => {
-      return access;
-    });
+    // EMS permissions only: RSP / L&D modules with the same url (e.g. /employees, /system-logs) must not open EMS pages.
+    // Sessions from before appAccess existed keep the combined list until the next login.
+    const userAccessArr = (userProfile?.appAccess ? userProfile.appAccess.ems ?? [] : userProfile?.userAccess)?.map(
+      (access) => {
+        return access;
+      }
+    );
 
     if (userProfile && userProfile.isSuperUser === true && isEmpty(userAccessArr)) {
       can('access', 'all');

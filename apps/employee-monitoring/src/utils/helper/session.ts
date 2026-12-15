@@ -14,6 +14,8 @@ export type UserProfile = {
   photoUrl: string;
   email: string;
   userAccess: Array<UserAccess>;
+  /** permissions per app (rsp / ems / lnd); EMS uses appAccess.ems */
+  appAccess?: Record<string, Array<UserAccess>>;
   userId: string; // superuser id
 };
 
