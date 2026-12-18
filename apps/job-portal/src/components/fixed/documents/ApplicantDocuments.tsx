@@ -7,8 +7,13 @@ import { axiosFetcher } from '../../modular/fetcher/Fetcher';
 
 export type ApplicantDocument = {
   type: string;
+  /** requirement number in the publication (2 = the PDS, where the photo goes) */
+  number?: number;
   label: string;
   required: boolean;
+  /** accepted file types and size (from the API) */
+  mimeTypes?: string[];
+  maxBytes?: number;
   file: { id: string; originalName: string; mimeType: string; fileSize: number; uploadedAt: string } | null;
 };
 
@@ -19,8 +24,19 @@ export type ApplicantDocumentsChecklist = {
   documents: ApplicantDocument[];
 };
 
-const MAX_BYTES = 5 * 1024 * 1024;
-const ACCEPT = '.pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png';
+const DEFAULT_TYPES = ['application/pdf', 'image/jpeg', 'image/png'];
+const EXTENSIONS: Record<string, string> = {
+  'application/pdf': '.pdf',
+  'image/jpeg': '.jpg,.jpeg',
+  'image/png': '.png',
+};
+const typesOf = (doc: ApplicantDocument) => doc.mimeTypes ?? DEFAULT_TYPES;
+const acceptOf = (doc: ApplicantDocument) =>
+  typesOf(doc)
+    .map((t) => `${EXTENSIONS[t] ?? ''},${t}`)
+    .join(',');
+const maxOf = (doc: ApplicantDocument) => doc.maxBytes ?? 5 * 1024 * 1024;
+const isPhoto = (doc: ApplicantDocument) => doc.type === 'passport_photo';
 const documentsUrl = `${process.env.NEXT_PUBLIC_HRIS_DOMAIN}/external-applicants/documents`;
 
 /** documents checklist of the applicant (shared SWR key, so the checklist page sees the same data) */
@@ -44,14 +60,21 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
 
   const locked = disabled || data?.submitted;
 
-  const upload = async (documentType: string, files: FileList | null) => {
+  const upload = async (doc: ApplicantDocument, files: FileList | null) => {
+    const documentType = doc.type;
     setMessage(null);
     if (!files || files.length === 0) return;
     if (files.length > 1) return setMessage({ type: 'error', text: 'Upload only one file per document.' });
     const file = files[0];
-    if (!['application/pdf', 'image/jpeg', 'image/png'].includes(file.type))
-      return setMessage({ type: 'error', text: 'Only PDF, JPG or PNG files can be uploaded.' });
-    if (file.size > MAX_BYTES) return setMessage({ type: 'error', text: 'The file is larger than 5 MB.' });
+    if (!typesOf(doc).includes(file.type))
+      return setMessage({
+        type: 'error',
+        text: typesOf(doc).includes('application/pdf')
+          ? 'Only PDF, JPG or PNG files can be uploaded.'
+          : 'Only a JPG or PNG picture can be uploaded.',
+      });
+    if (file.size > maxOf(doc))
+      return setMessage({ type: 'error', text: `The file is larger than ${maxOf(doc) / 1024 / 1024} MB.` });
 
     const form = new FormData();
     form.append('file', file);
@@ -90,7 +113,9 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
     <div className="flex flex-col w-full gap-3">
       <div className="text-sm text-gray-600">
         Upload <b>one file per document</b> (PDF, JPG or PNG, up to 5 MB). If a document has several pages, combine them
-        into one PDF. Uploading again replaces the file.
+        into one PDF. Uploading again replaces the file. Your <b>Personal Data Sheet (2)</b> and{' '}
+        <b>Work Experience Sheet (3)</b> are the ones you filled in online; the passport size photo is printed on page 4
+        of your PDS.
       </div>
 
       {message ? (
@@ -104,7 +129,7 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
       ) : null}
 
       <ul className="divide-y border rounded-lg bg-white">
-        {data.documents.map((doc, i) => (
+        {data.documents.map((doc) => (
           <li key={doc.type} className="flex flex-col gap-2 px-4 py-3 md:flex-row md:items-center md:justify-between">
             <div className="flex gap-3">
               <span className="pt-0.5">
@@ -112,7 +137,7 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
                   <HiCheckCircle className="text-green-600" size={22} />
                 ) : (
                   <span className="inline-flex h-[22px] w-[22px] items-center justify-center rounded-full border text-xs text-gray-500">
-                    {i + 1}
+                    {doc.number}
                   </span>
                 )}
               </span>
@@ -131,10 +156,20 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
                     Water District
                   </span>
                 ) : null}
+                {isPhoto(doc) && !doc.file ? (
+                  <span className="text-xs text-gray-500">JPG or PNG picture, up to 2 MB</span>
+                ) : null}
                 {doc.file ? (
                   <span className="text-xs text-gray-500">
                     {doc.file.originalName} · {sizeLabel(doc.file.fileSize)}
                   </span>
+                ) : null}
+                {isPhoto(doc) && doc.file ? (
+                  <img
+                    src={`${documentsUrl}/file/${doc.file.id}?v=${encodeURIComponent(doc.file.uploadedAt)}`}
+                    alt="Passport size photo"
+                    className="mt-1 h-[90px] w-[70px] rounded border object-cover"
+                  />
                 ) : null}
               </div>
             </div>
@@ -154,9 +189,9 @@ export const ApplicantDocuments = ({ disabled }: Props) => {
                   <input
                     ref={(el) => (inputs.current[doc.type] = el)}
                     type="file"
-                    accept={ACCEPT}
+                    accept={acceptOf(doc)}
                     className="hidden"
-                    onChange={(e) => upload(doc.type, e.target.files)}
+                    onChange={(e) => upload(doc, e.target.files)}
                   />
                   <button
                     type="button"
