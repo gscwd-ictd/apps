@@ -21,6 +21,7 @@ import {
   VerticalDropdownProps,
 } from 'apps/job-portal/src/components/fixed/dropdown/VerticalDropdown';
 import { PageContentContext } from '../../../../components/fixed/page/PageContent';
+import ApplicantDocuments, { useApplicantDocuments } from '../../../../components/fixed/documents/ApplicantDocuments';
 
 type ChecklistProps = {
   vppId: string;
@@ -47,6 +48,10 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
   // const setAppSubmitted = useApplicantStore((state) => state.setAppSubmitted)
   const setExternalApplicantId = useApplicantStore((state) => state.setExternalApplicantId);
   const setSubmission = useApplicantStore((state) => state.setSubmission);
+
+  // step 4: uploaded documents (application letter, diploma / TOR, eligibility are required)
+  const { data: documents } = useApplicantDocuments();
+  const documentsDone = !!documents && documents.missingRequired.length === 0;
 
   const [alertSubmitIsOpen, setAlertSubmitIsOpen] = useState<boolean>(false);
   const [alertSuccessIsOpen, setAlertSuccessIsOpen] = useState<boolean>(false);
@@ -331,6 +336,9 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
                 <br />• Personal Data Sheet
               </span>
               <span className="text-gray-700">• Work Experience Sheet</span>
+              <span className="text-gray-700">
+                • Documents ({documents?.documents.filter((d) => d.file).length ?? 0} uploaded)
+              </span>
               <span>
                 <br />
                 Do you want to submit your application?
@@ -411,7 +419,7 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
             <h1 className="text-3xl font-semibold tracking-tight text-gray-900">{positionTitle}</h1>
           </div>
         </header>
-        <main className="h-[42rem]">
+        <main className="min-h-[42rem]">
           <div className="flex flex-col items-center justify-center">
             {submission.hasSubmitted === false && (
               <CardContainer
@@ -785,6 +793,32 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
                 </div>
               </div>
             )}
+            {/* STEP 4: documents */}
+            <div className="w-full max-w-5xl p-5">
+              <CardContainer title="" bgColor="bg-slate-50" remarks="" subtitle="" className="border rounded-xl">
+                <div className="flex flex-col w-full gap-3 p-5">
+                  <div className="flex items-center gap-3">
+                    {!isMobile ? <NodeCircle nodeText="4" /> : null}
+                    <div className="flex flex-col">
+                      <span className="text-xl text-slate-700">Documents</span>
+                      <span className="text-gray-500">Upload the required documents for your application</span>
+                    </div>
+                    <div className="ml-auto">
+                      {submission.hasSubmitted ? (
+                        <div className="w-[6rem] rounded bg-green-500 py-2 px-3 text-sm text-white text-center">
+                          Submitted
+                        </div>
+                      ) : documentsDone ? (
+                        <div className="w-[6rem] rounded bg-green-500 py-1 px-3 text-white text-center">Done</div>
+                      ) : (
+                        <div className="w-[6rem] rounded bg-red-500 py-1 px-3 text-white text-center">Pending</div>
+                      )}
+                    </div>
+                  </div>
+                  <ApplicantDocuments disabled={submission.hasSubmitted === true} />
+                </div>
+              </CardContainer>
+            </div>
             {/* <CardContainer bgColor={''} title={''} remarks={''} subtitle={''}>
               
             </CardContainer> */}
@@ -792,8 +826,16 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
         </main>
         <footer>
           {progress.firstStep && progress.secondStep && progress.thirdStep && submission.hasSubmitted === false ? (
-            <div className="flex w-full justify-center px-2 sm:px-2 py-5 lg:px-[21.5%]">
-              <Button onClick={() => setAlertSubmitIsOpen(true)} type="button" className="w-full h-[3rem] bg-blue-600">
+            <div className="flex flex-col w-full items-center gap-2 px-2 sm:px-2 py-5 lg:px-[21.5%]">
+              {!documentsDone ? (
+                <span className="text-sm text-red-600">Upload the required documents (step 4) to submit.</span>
+              ) : null}
+              <Button
+                onClick={() => setAlertSubmitIsOpen(true)}
+                type="button"
+                disabled={!documentsDone}
+                className="w-full h-[3rem] bg-blue-600"
+              >
                 Submit Application
               </Button>
             </div>

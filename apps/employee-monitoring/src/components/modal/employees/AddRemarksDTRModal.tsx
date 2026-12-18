@@ -47,14 +47,13 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
     defaultValues: { dtrDates: [], remarks: '', companyId: '' },
   });
 
-  const onSubmit: SubmitHandler<DtrRemarksToSelectedDates> = (data: DtrRemarksToSelectedDates) => {
-    handlePostResult(data);
+  const onSubmit: SubmitHandler<DtrRemarksToSelectedDates> = async (data: DtrRemarksToSelectedDates) => {
     addDtrRemarksToSelectedDates();
+    await handlePostResult(data);
   };
 
   const handlePostResult = async (data: DtrRemarksToSelectedDates) => {
-    data.companyId = companyId;
-    const { error, result } = await postEmpMonitoring('/daily-time-record/remarks', data);
+    const { error, result } = await postEmpMonitoring('/daily-time-record/remarks', { ...data, companyId });
 
     if (error) {
       addDtrRemarksToSelectedDatesFail(result);
@@ -77,14 +76,13 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
     setValue('dtrDates', selectedDates);
   }, [selectedDates, setValue]);
 
-  // If modal is closed, reset input values
+  // each time the modal opens: no dates and no remarks (the calendar is re-created, so its old selection is cleared too)
+  const [calendarKey, setCalendarKey] = useState(0);
   useEffect(() => {
-    if (!modalState) {
-      reset({
-        dtrDates: [],
-        remarks: '',
-        companyId: '',
-      });
+    if (modalState) {
+      reset({ dtrDates: [], remarks: '', companyId: '' });
+      setSelectedDates([]);
+      setCalendarKey((k) => k + 1);
     }
   }, [modalState, reset]);
 
@@ -117,7 +115,7 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
         ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col p-4 gap-3" id="SelectDatesForRemarkForm">
           <label className="text-md font-medium text-gray-900">Select Dates</label>
-          <DailyTimeRecordCalendar id="dtr-calendar" onDateSelect={handleDateSelect} />
+          <DailyTimeRecordCalendar key={calendarKey} id="dtr-calendar" onDateSelect={handleDateSelect} />
           <div className="flex flex-col gap-4 w-full">
             {/* Remarks */}
             <LabelInput
@@ -145,7 +143,12 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
               className="disabled:cursor-not-allowed"
               loading={loadingAddDtrRemarksToSelectedDates || postFormLoading}
               disabled={
-                postFormLoading || !watchAllFields.remarks || watchAllFields.dtrDates.length === 0 ? true : false
+                postFormLoading ||
+                loadingAddDtrRemarksToSelectedDates ||
+                !watchAllFields.remarks ||
+                !watchAllFields.dtrDates?.length
+                  ? true
+                  : false
               }
             >
               Add Remarks

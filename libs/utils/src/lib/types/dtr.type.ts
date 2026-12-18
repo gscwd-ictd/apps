@@ -112,6 +112,10 @@ export type DtrRemarksToSelectedDates = {
 
 // for updating dtr remarks
 export type DtrRemarks = {
-  dtrId: string;
-  remarks: string;
+  /** null when the day has no DTR row yet: then companyId + dtrDate are sent */
+  dtrId: string | null;
+  companyId?: string;
+  dtrDate?: string;
+  /** null removes the remark */
+  remarks: string | null;
 };
