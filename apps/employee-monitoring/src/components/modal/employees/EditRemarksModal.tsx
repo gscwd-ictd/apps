@@ -19,6 +19,8 @@ type EditRemarksModalProps = {
   setModalState: Dispatch<SetStateAction<boolean>>;
   closeModalAction: () => void;
   rowData: Partial<EmployeeDtrWithSchedule>;
+  /** used when the day has no DTR row yet */
+  companyId?: string;
 };
 
 const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
@@ -26,6 +28,7 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
   setModalState,
   closeModalAction,
   rowData,
+  companyId,
 }) => {
   const { updateDtrRemarks, updateDtrRemarksSuccess, updateDtrRemarksFail, loadingUpdateDtrRemarks } = useDtrStore(
     (state) => ({
@@ -59,12 +62,19 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
 
   const onSubmit: SubmitHandler<DtrRemarks> = async (data: DtrRemarks) => {
     updateDtrRemarks();
-    handlePatchResult(data);
+    await handlePatchResult(data);
   };
 
   const handlePatchResult = async (data: DtrRemarks) => {
-    data.dtrId = rowData.dtr.id;
-    const { error, result } = await patchEmpMonitoring('/daily-time-record/remarks', data);
+    // days without time logs have no DTR row yet (id null): the API finds or creates it by company id + date
+    const payload: DtrRemarks = {
+      // empty = remove the remark
+      remarks: data.remarks?.trim() ? data.remarks.trim() : null,
+      dtrId: rowData.dtr?.id ?? null,
+      companyId: rowData.dtr?.companyId ?? companyId,
+      dtrDate: rowData.day ?? rowData.dtr?.dtrDate,
+    };
+    const { error, result } = await patchEmpMonitoring('/daily-time-record/remarks', payload);
 
     if (error) {
       updateDtrRemarksFail(result);
@@ -75,19 +85,12 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
     }
   };
 
-  // set default values in the form
+  // each time the modal opens: the remark HR typed for the day (not the computed rest day / leave text)
   useEffect(() => {
-    if (!isEmpty(rowData) && rowData.dtr) {
-      setValue('remarks', rowData.dtr.baseRemarks || '');
+    if (modalState && !isEmpty(rowData) && rowData.dtr) {
+      reset({ remarks: rowData.dtr.baseRemarks || '' });
     }
-  }, [rowData, setValue]);
-
-  // reset to empty if modal is closed
-  useEffect(() => {
-    if (!modalState) {
-      reset({ remarks: rowData.dtr?.baseRemarks });
-    }
-  }, [modalState, reset]);
+  }, [modalState, rowData, reset]);
 
   return (
     <Modal open={modalState} setOpen={setModalState} steady size="sm">
@@ -128,7 +131,7 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
               type="textarea"
               id={'remarks'}
               label={'Remarks'}
-              placeholder="Add Remarks"
+              placeholder="Add Remarks (leave empty to remove the remark)"
               rows={5}
               textSize="md"
               controller={{ ...register('remarks') }}
@@ -140,6 +143,23 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
       </Modal.Body>
       <Modal.Footer>
         <div className="flex justify-end gap-2">
+          {rowData.dtr?.baseRemarks ? (
+            <div className="max-w-auto">
+              <Button
+                variant={'danger'}
+                size={'md'}
+                type="button"
+                className="disabled:cursor-not-allowed"
+                disabled={patchFormLoading || loadingUpdateDtrRemarks}
+                onClick={() => {
+                  setValue('remarks', '');
+                  handleSubmit(onSubmit)();
+                }}
+              >
+                Remove Remarks
+              </Button>
+            </div>
+          ) : null}
           <div className="max-w-auto">
             <Button
               variant={'primary'}
@@ -147,7 +167,7 @@ const EditRemarksModal: FunctionComponent<EditRemarksModalProps> = ({
               form="UpdateRemarkForm"
               type="submit"
               className="disabled:cursor-not-allowed"
-              disabled={patchFormLoading}
+              disabled={patchFormLoading || loadingUpdateDtrRemarks}
             >
               Submit
             </Button>

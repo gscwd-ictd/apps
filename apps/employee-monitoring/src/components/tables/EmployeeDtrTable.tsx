@@ -178,6 +178,7 @@ export const EmployeeDtrTable: FunctionComponent<EmployeeDtrTableProps> = ({ emp
 
       <EditRemarksModal
         modalState={editRemarksModalIsOpen}
+        companyId={companyId}
         setModalState={setEditRemarksModalIsOpen}
         closeModalAction={closeEditRemarksActionModal}
         rowData={currentRowData}
@@ -426,7 +427,8 @@ export const EmployeeDtrTable: FunctionComponent<EmployeeDtrTableProps> = ({ emp
                       : (timeInColor = normal);
 
                     // time out color
-                    compareIfEarly(logs.day, logs.dtr.timeOut, effectiveTimeOut(logs)) === true && !isFullySuspended(logs)
+                    compareIfEarly(logs.day, logs.dtr.timeOut, effectiveTimeOut(logs)) === true &&
+                    !isFullySuspended(logs)
                       ? (timeOutColor = underTime)
                       : (timeOutColor = normal);
 
