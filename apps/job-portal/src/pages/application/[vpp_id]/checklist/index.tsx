@@ -94,6 +94,15 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
     );
   };
 
+  // step 4 status (saved documents)
+  const documentsStatus = submission.hasSubmitted ? (
+    <div className="w-[6rem] rounded bg-green-500 py-1 px-3 text-white text-center">Submitted</div>
+  ) : documentsDone ? (
+    <div className="w-[6rem] rounded bg-green-500 py-1 px-3 text-white text-center">Done</div>
+  ) : (
+    <div className="w-[6rem] rounded bg-red-500 py-1 px-3 text-white text-center">Pending</div>
+  );
+
   // page context
   const {
     aside: { isMobile },
@@ -700,6 +709,27 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
                             )}
                           </td>
                         </tr>
+
+                        {/** 4th line: documents */}
+                        <tr>
+                          <td className="w-[5%] py-5 text-center align-top">
+                            <div className="pt-5">
+                              <NodeCircle nodeText="4" />
+                            </div>
+                          </td>
+                          <td colSpan={3} className="py-5">
+                            <p className="grid pb-3 text-left">
+                              <span className="text-xl">Documents</span>
+                              <span className="text-lg text-gray-500">
+                                Upload the required documents for your application
+                              </span>
+                            </p>
+                            <ApplicantDocuments disabled={submission.hasSubmitted === true} />
+                          </td>
+                          <td className="w-[20%] py-5 align-top">
+                            <div className="flex justify-center pt-5">{documentsStatus}</div>
+                          </td>
+                        </tr>
                       </tbody>
                     </table>
                   </div>
@@ -791,34 +821,22 @@ export default function Checklist({ vppId, positionTitle }: ChecklistProps) {
                     <VerticalDropdown items={getThirdActions()} />
                   </section>
                 </div>
-              </div>
-            )}
-            {/* STEP 4: documents */}
-            <div className="w-full max-w-5xl p-5">
-              <CardContainer title="" bgColor="bg-slate-50" remarks="" subtitle="" className="border rounded-xl">
-                <div className="flex flex-col w-full gap-3 p-5">
-                  <div className="flex items-center gap-3">
-                    {!isMobile ? <NodeCircle nodeText="4" /> : null}
-                    <div className="flex flex-col">
-                      <span className="text-xl text-slate-700">Documents</span>
-                      <span className="text-gray-500">Upload the required documents for your application</span>
-                    </div>
-                    <div className="ml-auto">
-                      {submission.hasSubmitted ? (
-                        <div className="w-[6rem] rounded bg-green-500 py-2 px-3 text-sm text-white text-center">
-                          Submitted
-                        </div>
-                      ) : documentsDone ? (
-                        <div className="w-[6rem] rounded bg-green-500 py-1 px-3 text-white text-center">Done</div>
-                      ) : (
-                        <div className="w-[6rem] rounded bg-red-500 py-1 px-3 text-white text-center">Pending</div>
-                      )}
-                    </div>
+
+                <div className="flex w-full flex-col gap-3 py-5 px-2 rounded-lg border border-gray-300 bg-white">
+                  <div className="flex w-full items-center gap-2">
+                    <section className="flex justify-center items-center w-[10%] text-lg text-gray-700">
+                      {documentsDone ? <HiCheckCircle className="text-green-600" /> : '4'}
+                    </section>
+                    <section className="text-xs flex-1 flex flex-col gap-1">
+                      <span className="font-medium text-sm text-gray-700">Documents</span>
+                      <span className="text-gray-700 font-light">Upload the required documents</span>
+                    </section>
+                    <section className="text-xs">{documentsStatus}</section>
                   </div>
                   <ApplicantDocuments disabled={submission.hasSubmitted === true} />
                 </div>
-              </CardContainer>
-            </div>
+              </div>
+            )}
             {/* <CardContainer bgColor={''} title={''} remarks={''} subtitle={''}>
               
             </CardContainer> */}
