@@ -1,7 +1,7 @@
 import { Card } from '../../components/cards/Card';
 import { CardEmployee } from '../../components/cards/CardEmployee';
 import { Holidays } from '../../components/cards/Holidays';
-import { TardinessChart } from '../../components/charts/Tardiness';
+import { AttendanceTodayChart } from '../../components/charts/AttendanceToday';
 import { PendingDashboard } from '../../components/layouts/PendingDashboard';
 import { BreadCrumbs } from '../../components/navigations/BreadCrumbs';
 
@@ -21,7 +21,7 @@ export function Index() {
             <section className="flex flex-col sm:w-full lg:w-[70%] h-full gap-5">
               <PendingDashboard />
 
-              <TardinessChart />
+              <AttendanceTodayChart />
             </section>
           </div>
         </Card>
