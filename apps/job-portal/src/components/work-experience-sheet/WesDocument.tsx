@@ -1,6 +1,7 @@
 import React from 'react';
 import { Page, Text, View, Document, StyleSheet, Font } from '@react-pdf/renderer';
 import { Accomplishment, Duty } from '../../store/work-experience-sheet.store';
+import { splitListItems } from './listItems';
 import { Data } from 'apps/job-portal/utils/types/data/wes.type';
 
 // Create styles
@@ -141,22 +142,27 @@ export const WesDocument = ({ formatDate, workExperiencesSheet, isSubmitted, app
 
   // List of accomplishments
   const renderAccomplishments = (accomplishmentArray: Array<Accomplishment>) => {
-    const content = accomplishmentArray.map((accomplishment, index) => (
-      <Text style={[styles.subListStyle]} key={index}>
-        - {accomplishment.accomplishment}
-      </Text>
-    ));
+    // a pasted bullet list is shown one item per line, without its bullet characters
+    const content = accomplishmentArray
+      .flatMap((accomplishment) => splitListItems(accomplishment.accomplishment))
+      .map((item, index) => (
+        <Text style={[styles.subListStyle]} key={index}>
+          - {item}
+        </Text>
+      ));
 
     return content;
   };
 
   // List of duties
   const renderDuties = (dutiesArray: Array<Duty>) => {
-    const content = dutiesArray.map((duty, index) => (
-      <Text style={[styles.subListStyle]} key={index}>
-        - {duty.duty}
-      </Text>
-    ));
+    const content = dutiesArray
+      .flatMap((duty) => splitListItems(duty.duty))
+      .map((item, index) => (
+        <Text style={[styles.subListStyle]} key={index}>
+          - {item}
+        </Text>
+      ));
 
     return content;
   };

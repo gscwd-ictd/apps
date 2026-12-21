@@ -1,3 +1,4 @@
+import dayjs from 'dayjs';
 import { Modal, Button, AlertNotification, LoadingSpinner } from '@gscwd-apps/oneui';
 import { FunctionComponent, useEffect, useState } from 'react';
 import DailyTimeRecordCalendar from './DailyTimeRecordCalendar';
@@ -27,7 +28,9 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
     addDtrRemarksToSelectedDatesSuccess,
     addDtrRemarksToSelectedDatesFail,
     loadingAddDtrRemarksToSelectedDates,
+    employeeDtr,
   } = useDtrStore((state) => ({
+    employeeDtr: state.employeeDtr,
     addDtrRemarksToSelectedDates: state.addDtrRemarksToSelectedDates,
     addDtrRemarksToSelectedDatesSuccess: state.addDtrRemarksToSelectedDatesSuccess,
     addDtrRemarksToSelectedDatesFail: state.addDtrRemarksToSelectedDatesFail,
@@ -89,6 +92,11 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
   // Watch for changes in the form
   const watchAllFields = watch();
 
+  // selected dates that already have a typed remark (it is replaced, not added to)
+  const datesWithRemarks = (employeeDtr?.dtrDays ?? [])
+    .filter((d) => d.dtr?.baseRemarks && selectedDates.includes(dayjs(d.day).format('YYYY-MM-DD')))
+    .map((d) => ({ day: d.day, remarks: d.dtr.baseRemarks }));
+
   return (
     <Modal open={modalState} setOpen={setModalState} steady size="sm">
       <Modal.Header withCloseBtn>
@@ -114,8 +122,28 @@ const AddRemarksDTRModal: FunctionComponent<AddModalProps> = ({
           />
         ) : null}
         <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col p-4 gap-3" id="SelectDatesForRemarkForm">
+          {/* the new remark replaces the remark already on a selected date */}
+          <div className="flex gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800">
+            <i className="bx bx-info-circle text-lg leading-5"></i>
+            <span>
+              The remarks you add <b>replace</b> any remarks already on the selected dates. Leave, rest day, holiday and
+              OB labels are not affected.
+            </span>
+          </div>
           <label className="text-md font-medium text-gray-900">Select Dates</label>
           <DailyTimeRecordCalendar key={calendarKey} id="dtr-calendar" onDateSelect={handleDateSelect} />
+          {datesWithRemarks.length ? (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <span className="font-medium">These remarks will be erased:</span>
+              <ul className="mt-1 list-disc pl-5">
+                {datesWithRemarks.map((d) => (
+                  <li key={d.day}>
+                    {dayjs(d.day).format('MMM DD, YYYY')}: {d.remarks}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
           <div className="flex flex-col gap-4 w-full">
             {/* Remarks */}
             <LabelInput
