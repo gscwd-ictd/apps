@@ -16,6 +16,8 @@ export type TimeLogCorrection = {
   correctedTimeOut: string | null;
   status: 'for approval' | 'approved' | 'disapproved' | string;
   remarks: string | null;
+  /** approved before the history was kept: the DTR before the correction is unknown */
+  originalNotRecorded?: number | boolean | null;
   dateFiled: string | null;
   dateActed: string | null;
 };

@@ -17,6 +17,7 @@ import { getUserDetails, withCookieSession } from '../../../utils/helpers/sessio
 import { isEmpty, isEqual } from 'lodash';
 import { AlertNotification, Button, CaptchaModal, LoadingSpinner, Modal, ToastNotification } from '@gscwd-apps/oneui';
 import { JobDetailsPanel } from '../../../components/fixed/vacancies/JobDetailsPanel';
+import { useInternalDocuments } from '../../../components/fixed/vacancies/VacancyDocuments';
 import { VacancyModalController } from '../../../components/fixed/vacancies/VacancyModalController';
 import { WorkExperiencePds } from '../../../types/workexp.type';
 import { useWorkExpStore } from '../../../store/workexperience.store';
@@ -221,6 +222,13 @@ export default function Vacancies({ employeeDetails }: InferGetServerSidePropsTy
 
   const { windowWidth } = UseWindowDimensions();
 
+  // documents are required before applying (one set per publication)
+  const { data: documents } = useInternalDocuments(
+    modal.isOpen && !hasApplied ? messageContent?.vppId : null,
+    employeeDetail?.employmentDetails.userId
+  );
+  const documentsMissing = !documents || documents.missingRequired.length > 0;
+
   return (
     <>
       {/* failed to load vacancies */}
@@ -289,7 +297,13 @@ export default function Vacancies({ employeeDetails }: InferGetServerSidePropsTy
               </div>
             ) : null}
 
-            <VacancyModalController page={modal.page} dataJobOpening={jobDetails} workExperience={workExperience} />
+            <VacancyModalController
+              page={modal.page}
+              dataJobOpening={jobDetails}
+              workExperience={workExperience}
+              vppId={messageContent?.vppId}
+              employeeId={employeeDetail?.employmentDetails.userId}
+            />
 
             <CaptchaModal
               modalState={captchaModalIsOpen}
@@ -306,7 +320,7 @@ export default function Vacancies({ employeeDetails }: InferGetServerSidePropsTy
             </CaptchaModal>
           </Modal.Body>
 
-          <Modal.Footer className={`${modal.page === 2 ? 'h-36' : 'h-auto'} md:h-auto`}>
+          <Modal.Footer className="h-auto">
             <div className="flex flex-col justify-center w-full h-full px-4">
               {modal.page === 1 ? (
                 <div className="flex flex-col items-end w-full">
@@ -337,8 +351,18 @@ export default function Vacancies({ employeeDetails }: InferGetServerSidePropsTy
                       Warning: Going back or closing the window will reset your entries.
                     </div>
 
-                    <Button onClick={modalAction}>Apply</Button>
+                    <Button onClick={(e) => changeModalPage(3)}>Next</Button>
                   </div>
+                </div>
+              ) : modal.page === 3 ? (
+                <div className="flex flex-row items-center justify-between w-full gap-3 py-1">
+                  <Button onClick={(e) => changeModalPage(2)}>Back</Button>
+                  <span className="hidden text-xs text-right text-gray-500 sm:block">
+                    {documentsMissing ? 'Save the required documents to apply.' : 'Ready to apply.'}
+                  </span>
+                  <Button disabled={documentsMissing} onClick={modalAction}>
+                    Apply
+                  </Button>
                 </div>
               ) : null}
             </div>
