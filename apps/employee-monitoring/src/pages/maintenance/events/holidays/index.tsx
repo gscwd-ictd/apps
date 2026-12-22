@@ -20,13 +20,17 @@ const Index = () => {
   // Current row data in the table that has been clicked
   const [currentRowData, setCurrentRowData] = useState<Holiday>({} as Holiday);
 
+  // year shown (HR can prepare next year's holidays)
+  const thisYear = new Date().getFullYear();
+  const [year, setYear] = useState<number>(thisYear);
+
   // fetch data for list of holidays
   const {
     data: swrHolidays,
     error: swrError,
     isLoading: swrIsLoading,
     mutate: mutateHolidays,
-  } = useSWR('/holidays', fetcherEMS, {
+  } = useSWR(`/holidays?year=${year}`, fetcherEMS, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   });
@@ -103,6 +107,8 @@ const Index = () => {
       header: 'Holiday Date',
       cell: (info) => info.getValue(),
       enableColumnFilter: false,
+      // by date, not alphabetically
+      sortingFn: (a, b) => new Date(a.original.holidayDate).getTime() - new Date(b.original.holidayDate).getTime(),
     }),
     columnHelper.accessor('type', {
       header: 'Type',
@@ -150,7 +156,7 @@ const Index = () => {
   // React Table initialization
   const { table } = useDataTable({
     columns: columns,
-    data: Holidays,
+    data: [...(Holidays ?? [])].sort((a, b) => new Date(a.holidayDate).getTime() - new Date(b.holidayDate).getTime()),
     columnVisibility: { id: false },
   });
 
@@ -208,7 +214,22 @@ const Index = () => {
             <LoadingSpinner size="lg" />
           ) : (
             <div className="flex flex-row flex-wrap">
-              <div className="flex justify-end order-2 w-1/2 table-actions-wrapper">
+              <div className="flex items-center justify-end order-2 w-1/2 gap-2 table-actions-wrapper">
+                <label htmlFor="holiday-year" className="text-sm text-gray-600">
+                  Year
+                </label>
+                <select
+                  id="holiday-year"
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  className="py-1.5 pl-3 pr-8 text-sm border border-gray-300 rounded-md mr-2"
+                >
+                  {[thisYear - 2, thisYear - 1, thisYear, thisYear + 1].map((y) => (
+                    <option key={y} value={y}>
+                      {y}
+                    </option>
+                  ))}
+                </select>
                 <button
                   type="button"
                   className="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-blue-300 font-medium rounded-md text-xs p-2.5 text-center inline-flex items-center mr-2 dark:bg-blue-400 dark:hover:bg-blue-500 dark:focus:ring-blue-600"

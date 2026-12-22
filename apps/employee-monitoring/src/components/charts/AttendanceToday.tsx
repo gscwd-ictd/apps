@@ -32,7 +32,7 @@ const COLORS: Record<string, string> = {
 /** EMS dashboard: who is in, late, on leave, out on official business, or not yet in, for one day */
 export const AttendanceTodayChart = () => {
   const [date, setDate] = useState(dayjs().format('YYYY-MM-DD'));
-  const [selected, setSelected] = useState<string>('noTimeIn');
+  const [selected, setSelected] = useState<string>('onTime');
 
   const {
     data: response,
@@ -46,7 +46,10 @@ export const AttendanceTodayChart = () => {
   // the EMS fetcher returns the axios response
   const data = response?.data as AttendanceToday | undefined;
 
-  const groups = (data?.groups ?? []).filter((g) => g.count > 0);
+  // "no time-in yet" is not shown: the employee may be on a night shift, have no schedule, or have a leave not yet approved
+  const shownGroups = (data?.groups ?? []).filter((g) => g.key !== 'noTimeIn');
+  const groups = shownGroups.filter((g) => g.count > 0);
+  const accounted = shownGroups.reduce((sum, g) => sum + g.count, 0);
   const chartData = useMemo(
     () => ({
       labels: groups.map((g) => g.label),
@@ -70,7 +73,7 @@ export const AttendanceTodayChart = () => {
         <div>
           <div className="text-lg font-medium text-gray-700">Attendance</div>
           <div className="text-sm text-gray-500">
-            {data ? `${data.total} employees` : ' '}
+            {data ? `${accounted} of ${data.total} employees accounted for` : ' '}
             {data?.holiday ? ` · ${data.holiday}` : ''}
           </div>
         </div>
@@ -88,8 +91,8 @@ export const AttendanceTodayChart = () => {
       ) : isLoading || !data ? (
         <div className="py-10 text-sm text-center text-gray-500">Loading attendance...</div>
       ) : (
-        <div className="flex flex-col gap-6 lg:flex-row">
-          <div className="lg:w-[38%] flex justify-center">
+        <div className="flex flex-col items-center gap-6 lg:flex-row">
+          <div className="flex items-center justify-center w-full lg:w-[38%]">
             <div className="w-[230px] h-[230px]">
               <Doughnut
                 data={chartData}
@@ -105,10 +108,10 @@ export const AttendanceTodayChart = () => {
             </div>
           </div>
 
-          <div className="flex flex-col flex-1 gap-3">
+          <div className="flex flex-col flex-1 w-full gap-3">
             {/* groups: click to list the employees */}
-            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-              {data.groups.map((g) => (
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {shownGroups.map((g) => (
                 <button
                   key={g.key}
                   type="button"

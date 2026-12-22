@@ -334,7 +334,7 @@ export const LeaveCompletedModal = ({ modalState, setModalState, closeModalActio
 
                       <div className="w-auto ml-5">
                         <label className="text-md font-medium">
-                          {DateTimeFormatter(leaveIndividualDetail?.leaveApplicationBasicInfo?.dateOfFiling)}
+                          {DateTimeFormatter(leaveIndividualDetail?.leaveApplicationBasicInfo?.dateOfFiling, 'MM-DD-YYYY')}
                         </label>
                       </div>
                     </div>

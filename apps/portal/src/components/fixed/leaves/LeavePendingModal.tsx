@@ -283,7 +283,7 @@ export const LeavePendingModal = ({ modalState, setModalState, closeModalAction 
 
                       <div className="w-auto ml-5">
                         <label className="text-md font-medium">
-                          {DateTimeFormatter(leaveIndividualDetail?.leaveApplicationBasicInfo?.dateOfFiling)}
+                          {DateTimeFormatter(leaveIndividualDetail?.leaveApplicationBasicInfo?.dateOfFiling, 'MM-DD-YYYY')}
                         </label>
                       </div>
                     </div>
