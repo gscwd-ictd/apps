@@ -17,6 +17,7 @@ import EmployeeCalendar from '../../components/fixed/home/calendar/Calendar';
 import { ProfileCard } from '../../components/fixed/home/profile/ProfileCard';
 import { RemindersCard } from '../../components/fixed/home/reminders/RemindersCard';
 import { AttendanceCard } from '../../components/fixed/home/attendance/AttendanceCard';
+import { PdsReminderModal } from '../../components/fixed/pds/PdsReminderModal';
 import { StatsCard } from '../../components/fixed/home/stats/StatsCard';
 import { fetchWithToken } from '../../utils/hoc/fetcher';
 import useSWR from 'swr';
@@ -397,6 +398,12 @@ export default function Dashboard({ userDetails }: InferGetServerSidePropsType<t
 
   return (
     <>
+      {/* no PDS yet (newly hired casual / permanent): reminder */}
+      <PdsReminderModal
+        userId={userDetails.employmentDetails.userId}
+        natureOfAppointment={userDetails.employmentDetails.natureOfAppointment}
+      />
+
       {/* Falling Hearts Effect for February Only */}
       {dateNow == '02-14' ? (
         <div className="wrapper absolute">
