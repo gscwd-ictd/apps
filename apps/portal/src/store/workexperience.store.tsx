@@ -66,6 +66,9 @@ export type WorkExpState = {
   deleteDuty: (workExperienceId: string, indexForDelete: number) => void;
   editAccomplishment: (workExperienceId: string, indexForEdit: number, newAccomplishment: string) => void;
   editDuty: (workExperienceId: string, indexForEdit: number, newDuty: string) => void;
+  /** one text box per list: every line is one item */
+  setAccomplishments: (workExperienceId: string, accomplishments: string[]) => void;
+  setDuties: (workExperienceId: string, duties: string[]) => void;
 
   emptyResponseAndError: () => void;
 };
@@ -142,6 +145,22 @@ export const useWorkExpStore = create<WorkExpState>()(
       set((state) => ({
         workExperience: state.workExperience.map((exp) =>
           exp.basic.workExperienceId === workExperienceId ? { ...exp, basic: { ...exp.basic, office: name } } : exp
+        ),
+      }));
+    },
+    setAccomplishments: (workExperienceId: string, accomplishments: string[]) => {
+      set((state) => ({
+        workExperience: state.workExperience.map((exp) =>
+          exp.basic.workExperienceId === workExperienceId
+            ? { ...exp, accomplishments: accomplishments.map((accomplishment) => ({ accomplishment })) }
+            : exp
+        ),
+      }));
+    },
+    setDuties: (workExperienceId: string, duties: string[]) => {
+      set((state) => ({
+        workExperience: state.workExperience.map((exp) =>
+          exp.basic.workExperienceId === workExperienceId ? { ...exp, duties: duties.map((duty) => ({ duty })) } : exp
         ),
       }));
     },
