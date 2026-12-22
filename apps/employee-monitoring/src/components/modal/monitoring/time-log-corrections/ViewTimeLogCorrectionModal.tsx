@@ -25,6 +25,9 @@ const ViewTimeLogCorrectionModal: FunctionComponent<ViewTimeLogCorrectionModalPr
   setModalState,
   closeModalAction,
 }) => {
+  // approved before the history was kept
+  const notRecorded = Number(rowData.originalNotRecorded) === 1 || rowData.originalNotRecorded === true;
+
   const rows: Array<[string, string | null, string | null]> = [
     ['Time In', rowData.dtrTimeIn, rowData.correctedTimeIn],
     ['Lunch Out', rowData.dtrLunchOut, rowData.correctedLunchOut],
@@ -74,7 +77,7 @@ const ViewTimeLogCorrectionModal: FunctionComponent<ViewTimeLogCorrectionModalPr
             <thead className="bg-gray-100">
               <tr>
                 <th className="px-3 py-2 text-left">Time Log</th>
-                <th className="px-3 py-2 text-left">Original (DTR)</th>
+                <th className="px-3 py-2 text-left">Before correction</th>
                 <th className="px-3 py-2 text-left">Requested Correction</th>
               </tr>
             </thead>
@@ -82,14 +85,27 @@ const ViewTimeLogCorrectionModal: FunctionComponent<ViewTimeLogCorrectionModalPr
               {rows.map(([label, original, corrected]) => (
                 <tr key={label} className="border-t">
                   <td className="px-3 py-2 text-gray-600">{label}</td>
-                  <td className="px-3 py-2">{toAmPm(original)}</td>
-                  <td className={`px-3 py-2 ${corrected !== original ? 'font-semibold text-indigo-700' : ''}`}>
+                  <td className="px-3 py-2">
+                    {notRecorded ? <span className="text-gray-400">Not recorded</span> : toAmPm(original)}
+                  </td>
+                  <td
+                    className={`px-3 py-2 ${
+                      !notRecorded && corrected !== original ? 'font-semibold text-indigo-700' : ''
+                    }`}
+                  >
                     {toAmPm(corrected)}
                   </td>
                 </tr>
               ))}
             </tbody>
           </table>
+
+          {notRecorded ? (
+            <p className="text-xs text-gray-500">
+              This request was approved before time log corrections kept a history, so the DTR before the correction was
+              not saved.
+            </p>
+          ) : null}
 
           <LabelValue label="Remarks" direction="top-to-bottom" textSize="md" value={rowData.remarks || '-'} />
         </div>
