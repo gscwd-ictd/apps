@@ -234,7 +234,7 @@ export const ApprovalsCompletedLeaveModal = ({
 
                       <div className="w-auto ml-5">
                         <label className="text-md font-medium">
-                          {DateTimeFormatter(leaveIndividualDetail.dateOfFiling)}
+                          {DateTimeFormatter(leaveIndividualDetail.dateOfFiling, 'MM-DD-YYYY')}
                         </label>
                       </div>
                     </div>

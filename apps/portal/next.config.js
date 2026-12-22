@@ -41,6 +41,16 @@ module.exports = withNx({
   },
 
   ...nextConfig,
+  // every date in the portal is shown in Philippine time (see utils/timezone)
+  webpack: (config) => {
+    const path = require('path');
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      dayjs$: path.resolve(__dirname, 'utils/timezone/dayjs-ph.js'),
+      'date-fns$': path.resolve(__dirname, 'utils/timezone/date-fns-ph.js'),
+    };
+    return config;
+  },
   images: {
     domains: ['172.20.110.45', '172.20.110.60', 'avatars.gscwd.app'],
   },
