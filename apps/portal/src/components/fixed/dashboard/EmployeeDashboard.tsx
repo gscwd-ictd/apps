@@ -48,6 +48,8 @@ const VerticalLayout = (): JSX.Element => {
                       ? `/${router.query.id}/appointing-authority-selection`
                       : destination === 'pds'
                       ? `/${router.query.id}/pds`
+                      : destination === 'trainings'
+                      ? `/${router.query.id}/trainings`
                       : destination === 'psb'
                       ? `${process.env.NEXT_PUBLIC_PSB_URL}/psb/schedule`
                       : destination === 'dtr'

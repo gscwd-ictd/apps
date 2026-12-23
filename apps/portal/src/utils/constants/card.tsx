@@ -11,6 +11,7 @@ import {
   HiCollection,
   HiClipboardCheck,
   HiClipboard,
+  HiAcademicCap,
 } from 'react-icons/hi';
 import { Card } from '../../types/allowed-modules.type';
 
@@ -60,6 +61,15 @@ export const Modules: Array<Card> = [
     title: 'Personal Data Sheet',
     description: 'Update your PDS record',
     destination: 'pds',
+    linkType: 'router',
+    state: true,
+  },
+  {
+    icon: <HiAcademicCap className="w-6 h-6 text-sky-600" />,
+    color: 'blue',
+    title: 'Trainings',
+    description: 'View your trainings and requirements',
+    destination: 'trainings',
     linkType: 'router',
     state: true,
   },
