@@ -84,7 +84,7 @@ export const VacancyWorkExperience = (props: { data: WorkExperiencePds }): JSX.E
   const entryOf = (expId: string) => workExperienceArray.find((w) => w.basic.workExperienceId === expId);
   const basicOf = (expId: string) => entryOf(expId)?.basic;
 
-  if (!props.data || props.data.length === 0)
+  if (!props.data || (props.data as unknown[]).length === 0)
     return (
       <div className="flex flex-col items-center justify-center w-full py-20 text-center text-gray-400">
         <span className="text-2xl">No work experience in your PDS</span>
