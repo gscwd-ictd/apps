@@ -2,7 +2,7 @@
 import Head from 'next/head';
 import { useRouter } from 'next/router';
 import { GetServerSideProps, GetServerSidePropsContext, InferGetServerSidePropsType } from 'next/types';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import useSWR from 'swr';
 import dayjs from 'dayjs';
 import { LoadingSpinner } from '@gscwd-apps/oneui';
@@ -24,6 +24,9 @@ export default function Trainings({ employeeDetails }: InferGetServerSidePropsTy
   const employeeId = employeeDetails.employmentDetails.userId;
   const [selected, setSelected] = useState<EmployeeTraining | null>(null);
   const [search, setSearch] = useState('');
+  const [year, setYear] = useState<string>('all');
+  const [page, setPage] = useState(1);
+  const pageSize = 10;
 
   const { data, error, isLoading } = useSWR<Array<EmployeeTraining>>(
     employeeId ? `${process.env.NEXT_PUBLIC_LMS}/api/lms/v1/training/employees/${employeeId}/accepted` : null,
@@ -31,11 +34,30 @@ export default function Trainings({ employeeDetails }: InferGetServerSidePropsTy
     { revalidateOnFocus: false }
   );
 
-  const rows = useMemo(
+  // years that have trainings (newest first)
+  const years = useMemo(
     () =>
-      (data ?? []).filter((t) => !search.trim() || t.courseTitle?.toLowerCase().includes(search.trim().toLowerCase())),
-    [data, search]
+      Array.from(new Set((data ?? []).map((t) => dayjs(t.trainingStart).format('YYYY')))).sort((a, b) =>
+        b.localeCompare(a)
+      ),
+    [data]
   );
+
+  const filtered = useMemo(
+    () =>
+      (data ?? []).filter(
+        (t) =>
+          (year === 'all' || dayjs(t.trainingStart).format('YYYY') === year) &&
+          (!search.trim() || t.courseTitle?.toLowerCase().includes(search.trim().toLowerCase()))
+      ),
+    [data, search, year]
+  );
+
+  // back to page 1 when the filters change
+  useEffect(() => setPage(1), [search, year]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / pageSize));
+  const rows = filtered.slice((page - 1) * pageSize, page * pageSize);
 
   return (
     <>
@@ -54,12 +76,29 @@ export default function Trainings({ employeeDetails }: InferGetServerSidePropsTy
           />
           <ContentBody>
             <div className="flex flex-col w-full gap-3">
-              <input
-                className="w-full px-3 py-2 text-sm border rounded-md sm:w-80 border-slate-300"
-                placeholder="Search training"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+                <input
+                  className="w-full px-3 py-2 text-sm border rounded-md sm:w-80 border-slate-300"
+                  placeholder="Search training"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                />
+                <label className="flex items-center gap-2 text-sm text-gray-600">
+                  Year
+                  <select
+                    className="px-3 py-2 text-sm bg-white border rounded-md border-slate-300 min-w-[7rem]"
+                    value={year}
+                    onChange={(e) => setYear(e.target.value)}
+                  >
+                    <option value="all">All years</option>
+                    {years.map((y) => (
+                      <option key={y} value={y}>
+                        {y}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
 
               {isLoading ? (
                 <div className="flex justify-center py-10">
@@ -67,7 +106,7 @@ export default function Trainings({ employeeDetails }: InferGetServerSidePropsTy
                 </div>
               ) : error ? (
                 <div className="p-4 text-sm text-red-600 rounded bg-red-50">Could not load your trainings.</div>
-              ) : rows.length === 0 ? (
+              ) : filtered.length === 0 ? (
                 <div className="py-16 text-center text-gray-400">No accepted trainings yet.</div>
               ) : (
                 <>
@@ -164,6 +203,44 @@ export default function Trainings({ employeeDetails }: InferGetServerSidePropsTy
                         </button>
                       );
                     })}
+                  </div>
+
+                  {/* pagination */}
+                  <div className="flex flex-col items-center justify-between gap-2 mt-1 mb-10 text-sm text-gray-600 sm:flex-row">
+                    <span>
+                      Showing {(page - 1) * pageSize + 1}-{Math.min(page * pageSize, filtered.length)} of{' '}
+                      {filtered.length}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={page === 1}
+                        onClick={() => setPage(page - 1)}
+                        className="px-3 py-1.5 border rounded-md bg-white hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        Previous
+                      </button>
+                      {Array.from({ length: pageCount }, (_, i) => i + 1).map((n) => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => setPage(n)}
+                          className={`w-9 py-1.5 border rounded-md ${
+                            n === page ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white hover:bg-slate-50'
+                          }`}
+                        >
+                          {n}
+                        </button>
+                      ))}
+                      <button
+                        type="button"
+                        disabled={page === pageCount}
+                        onClick={() => setPage(page + 1)}
+                        className="px-3 py-1.5 border rounded-md bg-white hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        Next
+                      </button>
+                    </div>
                   </div>
                 </>
               )}
