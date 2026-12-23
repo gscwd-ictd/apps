@@ -5,7 +5,7 @@ import { fetchWithToken } from '../../../utils/hoc/fetcher';
 
 type Props = {
   userId: string;
-  natureOfAppointment?: string | null;
+  userRole?: string | null;
 };
 
 const SEEN_KEY = 'pds-reminder-seen';
@@ -14,8 +14,9 @@ const SEEN_KEY = 'pds-reminder-seen';
  * Employee Portal home: reminds an employee who has not filled in a Personal Data Sheet yet (mostly newly hired
  * casual / permanent employees). Shown once per browser session; the button opens the PDS (NEXT_PUBLIC_PDS).
  */
-export const PdsReminderModal = ({ userId, natureOfAppointment }: Props) => {
-  const needsPds = ['permanent', 'casual'].includes(String(natureOfAppointment ?? '').toLowerCase());
+export const PdsReminderModal = ({ userId, userRole }: Props) => {
+  // permanent / casual employees (the portal login has the user role, not the nature of appointment)
+  const needsPds = !!userRole && !['job_order', 'cos', 'cos_jo', 'board_member'].includes(userRole);
   const { data } = useSWR(
     needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/pds/${userId}/status` : null,
     fetchWithToken,
