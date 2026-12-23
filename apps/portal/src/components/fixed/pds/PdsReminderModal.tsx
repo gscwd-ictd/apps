@@ -15,9 +15,7 @@ const SEEN_KEY = 'pds-reminder-seen';
  * casual / permanent employees). Shown once per browser session; the button opens the PDS (NEXT_PUBLIC_PDS).
  */
 export const PdsReminderModal = ({ userId, natureOfAppointment }: Props) => {
-  // every employee except job order / contract of service (new hires may not have an appointment loaded yet)
-  const nature = String(natureOfAppointment ?? '').toLowerCase();
-  const needsPds = !['job order', 'contract of service', 'jo', 'cos'].includes(nature);
+  const needsPds = ['permanent', 'casual'].includes(String(natureOfAppointment ?? '').toLowerCase());
   const { data } = useSWR(
     needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/pds/${userId}/status` : null,
     fetchWithToken,
