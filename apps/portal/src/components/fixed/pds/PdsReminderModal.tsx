@@ -18,7 +18,7 @@ export const PdsReminderModal = ({ userId, userRole }: Props) => {
   // permanent / casual employees (the portal login has the user role, not the nature of appointment)
   const needsPds = !!userRole && !['job_order', 'cos', 'cos_jo', 'board_member'].includes(userRole);
   const { data } = useSWR(
-    needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/pds/${userId}/status` : null,
+    needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/pds/${userId}/status` : null,
     fetchWithToken,
     { revalidateOnFocus: false, shouldRetryOnError: false }
   );
