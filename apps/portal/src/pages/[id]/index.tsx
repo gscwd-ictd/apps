@@ -401,7 +401,7 @@ export default function Dashboard({ userDetails }: InferGetServerSidePropsType<t
       {/* no PDS yet (newly hired casual / permanent): reminder */}
       <PdsReminderModal
         userId={userDetails.employmentDetails.userId}
-        natureOfAppointment={userDetails.employmentDetails.natureOfAppointment}
+        userRole={userDetails.employmentDetails.userRole}
       />
 
       {/* Falling Hearts Effect for February Only */}
