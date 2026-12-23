@@ -12,12 +12,15 @@ import { HiX } from 'react-icons/hi';
 import useSWR from 'swr';
 import { fetchWithToken } from 'apps/portal/src/utils/hoc/fetcher';
 import { isEmpty } from 'lodash';
+import { useReactToPrint } from 'react-to-print';
 
 type ModalProps = {
   modalState: boolean;
   id: string; // training design id
   setModalState: React.Dispatch<React.SetStateAction<boolean>>;
   closeModalAction: () => void;
+  /** Employee Portal trainings: shows a Download / Print button (save as PDF) */
+  downloadable?: boolean;
 };
 
 const styles = StyleSheet.create({
@@ -158,8 +161,13 @@ export const TrainingDesignModal: FunctionComponent<ModalProps> = ({
   id,
   setModalState,
   closeModalAction,
+  downloadable = false,
 }: ModalProps) => {
   const trainingDesignToPrintRef = useRef(null);
+  const printDesign = useReactToPrint({
+    contentRef: trainingDesignToPrintRef,
+    documentTitle: 'Training Design',
+  });
 
   const [trainingDesignId, setTrainingDesignId] = useState<string>('');
   const [courseTitle, setCourseTitle] = useState<string>('');
@@ -348,6 +356,13 @@ export const TrainingDesignModal: FunctionComponent<ModalProps> = ({
         </Modal.Body>
         <Modal.Footer>
           <div className="flex justify-end gap-2 px-4">
+            {downloadable && swrTrainingDesign ? (
+              <div className="max-w-auto">
+                <Button variant={'primary'} size={'md'} loading={false} onClick={() => printDesign()}>
+                  Download / Print
+                </Button>
+              </div>
+            ) : null}
             <div className="max-w-auto">
               <Button variant={'default'} size={'md'} loading={false} type="submit" onClick={closeModalAction}>
                 Close

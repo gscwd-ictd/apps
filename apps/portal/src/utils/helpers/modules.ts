@@ -16,6 +16,7 @@ export const setModules = async (userDetails: EmployeeDetails, schedule: Schedul
       allowed = Modules.filter(
         (card) =>
           card.destination === 'pds' ||
+          card.destination === 'trainings' ||
           card.destination === 'dtr' ||
           card.destination === 'pass-slip' ||
           card.destination === 'leaves' ||
@@ -43,6 +44,7 @@ export const setModules = async (userDetails: EmployeeDetails, schedule: Schedul
       allowed = Modules.filter(
         (card) =>
           card.destination === 'pds' ||
+          card.destination === 'trainings' ||
           card.destination === 'dtr' ||
           card.destination === 'pass-slip' ||
           card.destination === 'leaves' ||
