@@ -17,8 +17,10 @@ const SEEN_KEY = 'pds-reminder-seen';
 export const PdsReminderModal = ({ userId, userRole }: Props) => {
   // permanent / casual employees (the portal login has the user role, not the nature of appointment)
   const needsPds = !!userRole && !['job_order', 'cos', 'cos_jo', 'board_member'].includes(userRole);
+  // online server (.61): the proxy adds /api; local servers (.45 / .60): the route needs /api
+  const apiPrefix = process.env.NEXT_PUBLIC_ONLINE_SERVER === 'true' ? '' : '/api';
   const { data } = useSWR(
-    needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}/api/pds/${userId}/status` : null,
+    needsPds && userId ? `${process.env.NEXT_PUBLIC_PORTAL_URL}${apiPrefix}/pds/${userId}/status` : null,
     fetchWithToken,
     { revalidateOnFocus: false, shouldRetryOnError: false }
   );
