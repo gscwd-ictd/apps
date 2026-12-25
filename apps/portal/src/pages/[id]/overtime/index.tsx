@@ -112,7 +112,23 @@ export default function Overtime({ employeeDetails }: InferGetServerSidePropsTyp
 
   const router = useRouter();
 
+  // removed / temporarily reassigned overtime immediate supervisor: reports only (2 months), no new applications
+  const { data: supervisorStatus } = useSWR<{
+    overtimeImmediateSupervisorId?: string;
+    canApply: boolean;
+    reason?: 'removed' | 'reassigned' | null;
+    reportsUntil?: string | null;
+  }>(
+    employeeDetails.employmentDetails.overtimeImmediateSupervisorId
+      ? `${process.env.NEXT_PUBLIC_EMPLOYEE_MONITORING_URL}/v1/overtime/immediate-supervisors/status/${employeeDetails.employmentDetails.userId}`
+      : null,
+    fetchWithToken,
+    { revalidateOnFocus: false }
+  );
+  const applyDisabled = !!supervisorStatus?.overtimeImmediateSupervisorId && supervisorStatus.canApply === false;
+
   const openApplyOvertimeModal = () => {
+    if (applyDisabled) return;
     setOvertimeDetails(null);
     if (!applyOvertimeModalIsOpen) {
       setApplyOvertimeModalIsOpen(true);
@@ -546,7 +562,12 @@ export default function Overtime({ employeeDetails }: InferGetServerSidePropsTyp
                   </div>
                 </Button>
 
-                <Button onClick={openApplyOvertimeModal} className="hidden lg:block" size={`md`}>
+                <Button
+                  onClick={openApplyOvertimeModal}
+                  disabled={applyDisabled}
+                  className={`hidden lg:block ${applyDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  size={`md`}
+                >
                   <div className="flex items-center w-full gap-2">
                     <HiDocumentAdd /> Apply for Overtime
                   </div>
@@ -558,13 +579,30 @@ export default function Overtime({ employeeDetails }: InferGetServerSidePropsTyp
                   </div>
                 </Button>
 
-                <Button onClick={openApplyOvertimeModal} className="block lg:hidden" size={`lg`}>
+                <Button
+                  onClick={openApplyOvertimeModal}
+                  disabled={applyDisabled}
+                  className={`block lg:hidden ${applyDisabled ? 'opacity-50 cursor-not-allowed' : ''}`}
+                  size={`lg`}
+                >
                   <div className="flex items-center w-full gap-2">
                     <HiDocumentAdd />
                   </div>
                 </Button>
               </div>
             </ContentHeader>
+            {applyDisabled ? (
+              <div className="px-4 py-3 mb-4 text-sm text-amber-800 border rounded-md bg-amber-50 border-amber-200">
+                {supervisorStatus?.reason === 'reassigned'
+                  ? 'You are temporarily reassigned, so you can no longer apply for overtime.'
+                  : 'You were removed from the Overtime Immediate Supervisors, so you can no longer apply for overtime.'}{' '}
+                You can still view your overtime applications and generate the reports
+                {supervisorStatus?.reportsUntil
+                  ? ` until ${dayjs(supervisorStatus.reportsUntil).format('MMMM DD, YYYY')}`
+                  : ''}
+                .
+              </div>
+            ) : null}
             {swrOvertimeListIsLoading ? (
               <div className="w-full h-96 static flex flex-col justify-center items-center place-items-center">
                 <LoadingSpinner size={'lg'} />
