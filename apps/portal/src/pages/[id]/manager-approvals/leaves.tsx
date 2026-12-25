@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import SideNav from '../../../components/fixed/nav/SideNav';
 import { ContentBody } from '../../../components/modular/custom/containers/ContentBody';
 import { ContentHeader } from '../../../components/modular/custom/containers/ContentHeader';
@@ -18,6 +18,8 @@ import { fetchWithToken } from '../../../utils/hoc/fetcher';
 import { isEmpty } from 'lodash';
 import { UserRole } from 'apps/portal/src/utils/enums/userRoles';
 import dayjs from 'dayjs';
+import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { useApprovalTabs } from '../../../components/fixed/manager-approvals/ApprovalTabs';
 import { createColumnHelper } from '@tanstack/react-table';
 import { SupervisorLeaveDetails } from 'libs/utils/src/lib/types/leave-application.type';
 import { LeaveStatus } from 'libs/utils/src/lib/enums/leave.enum';
@@ -236,11 +238,20 @@ export default function LeaveApprovals({ employeeDetails }: InferGetServerSidePr
     }),
   ];
 
+  // rows the manager has to act on first, then the rest; newest first; last 120 days
+  const needsAction = (l: SupervisorLeaveDetails) => l.status === LeaveStatus.FOR_SUPERVISOR_APPROVAL;
+  const prioritizedRows = useMemo(
+    () => prioritizeApprovals(leaveApplications as Array<SupervisorLeaveDetails>, (l) => l.dateOfFiling, needsAction),
+    [leaveApplications]
+  );
+  // "To act on (n)" / "All"
+  const { rows: tabRows, tabs: approvalTabs } = useApprovalTabs(prioritizedRows, needsAction);
+
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: leaveApplications,
+      data: tabRows,
       columnVisibility: { id: false, employeeId: false },
     },
     ApprovalType.LEAVE
@@ -321,7 +332,9 @@ export default function LeaveApprovals({ employeeDetails }: InferGetServerSidePr
               ) : (
                 <ContentBody>
                   <div>
+                    {approvalTabs}
                     <DataTablePortal
+                      mobileCards
                       onRowClick={(row) => renderRowActions(row.original as SupervisorLeaveDetails)}
                       textSize={'text-lg'}
                       model={table}

@@ -21,4 +21,6 @@ export type DataTablePortalProps<T extends unknown> = {
   showGlobalFilter?: boolean;
   showColumnFilter?: boolean;
   paginate?: boolean;
+  /** phones: show each row as a card (label: value) instead of the wide table */
+  mobileCards?: boolean;
 };

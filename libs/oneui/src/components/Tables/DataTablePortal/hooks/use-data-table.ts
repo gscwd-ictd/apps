@@ -23,7 +23,6 @@ import { ApprovalType } from '../../../../../../../libs/utils/src/lib/enums/appr
 import { PassSlipStatus } from '../../../../../../../libs/utils/src/lib/enums/pass-slip.enum';
 import { LeaveStatus } from '../../../../../../../libs/utils/src/lib/enums/leave.enum';
 import { OvertimeStatus } from '../../../../../../../libs/utils/src/lib/enums/overtime.enum';
-import { DtrCorrectionStatus } from '../../../../../../../libs/utils/src/lib/enums/dtr.enum';
 import { TrainingStatus } from '../../../../../../../libs/utils/src/lib/enums/training.enum';
 import { TrainingNominationStatus } from '../../../../../../../libs/utils/src/lib/enums/training.enum';
 
@@ -111,15 +110,12 @@ export const useDataTable = <T>(options: DataTableOptions<T>, type: ApprovalType
             // Approvaltype === ApprovalType.PASSSLIP
             //   ? PassSlipStatus.FOR_SUPERVISOR_APPROVAL
             // :
-            Approvaltype === ApprovalType.LEAVE
-              ? LeaveStatus.FOR_SUPERVISOR_APPROVAL
-              : Approvaltype === ApprovalType.FINAL_LEAVE
+            // manager approvals (leave, time log corrections) show every status, pending ones first (sorted by the page)
+            Approvaltype === ApprovalType.FINAL_LEAVE
               ? LeaveStatus.FOR_HRDM_APPROVAL
               : // : Approvaltype === ApprovalType.OVERTIME
               // ? OvertimeStatus.PENDING
-              Approvaltype === ApprovalType.DTRCORRECTION
-              ? DtrCorrectionStatus.PENDING
-              : Approvaltype === ApprovalType.PDC_SECRETARIAT
+              Approvaltype === ApprovalType.PDC_SECRETARIAT
               ? TrainingStatus.PDC_SECRETARIAT_APPROVAL
               : Approvaltype === ApprovalType.PDC_CHAIRMAN
               ? TrainingStatus.PDC_CHAIRMAN_APPROVAL

@@ -24,11 +24,5 @@ export const DebouncedInput = ({
     return () => clearTimeout(timeout);
   }, [value]);
 
-  return (
-    <input
-      {...props}
-      value={value}
-      onChange={(e) => setValue(e.target.value)}
-    />
-  );
+  return <input {...props} value={value} onChange={(e) => setValue(e.target.value)} />;
 };

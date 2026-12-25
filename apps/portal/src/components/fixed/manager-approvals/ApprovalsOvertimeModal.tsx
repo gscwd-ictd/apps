@@ -1,4 +1,5 @@
 /* eslint-disable @nx/enforce-module-boundaries */
+import dayjs from 'dayjs';
 import { AlertNotification, Button, CaptchaModal, Checkbox, LoadingSpinner, Modal, OtpModal } from '@gscwd-apps/oneui';
 import { HiX } from 'react-icons/hi';
 import { useEmployeeStore } from '../../../store/employee.store';
@@ -390,6 +391,24 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
                     </div>
 
                     <div className="flex flex-col justify-start items-start w-full sm:w-1/2 px-0.5 pb-3  ">
+                      <label className="text-slate-500 text-md whitespace-nowrap pb-0.5">Date of Filing:</label>
+
+                      <div className="w-auto ml-5 flex flex-wrap items-center gap-2">
+                        <label className="text-md font-medium">
+                          {overtimeDetails.dateOfFiling ? DateTimeFormatter(overtimeDetails.dateOfFiling) : '---'}
+                        </label>
+                        {/* filed after the overtime date */}
+                        {overtimeDetails.dateOfFiling &&
+                        dayjs(overtimeDetails.dateOfFiling).format('YYYY-MM-DD') >
+                          dayjs(overtimeDetails.plannedDate).format('YYYY-MM-DD') ? (
+                          <span className="px-2 py-0.5 text-xs font-medium text-red-700 bg-red-100 rounded">
+                            Filed late
+                          </span>
+                        ) : null}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col justify-start items-start w-full sm:w-1/2 px-0.5 pb-3  ">
                       <label className="text-slate-500 text-md whitespace-nowrap pb-0.5">Estimated Hours:</label>
 
                       <div className="w-auto ml-5">
@@ -475,10 +494,10 @@ export const OvertimeModal = ({ modalState, setModalState, closeModalAction }: M
                                 employee.accomplishmentStatus === OvertimeAccomplishmentStatus.REMOVED_BY_SUPERVISOR
                                   ? 'opacity-40'
                                   : ''
-                              } px-2 py-4 md:px-4 md:py-4 flex flex-row justify-between items-center gap-8 `}
+                              } px-2 py-4 md:px-4 md:py-4 flex flex-row justify-between items-center gap-3 md:gap-8 `}
                             >
                               <img
-                                className={`rounded-full border border-stone-100 shadow w-16 ${
+                                className={`rounded-full border border-stone-100 shadow w-12 md:w-16 shrink-0 ${
                                   overtimeDetails.status === OvertimeStatus.PENDING &&
                                   (finalEmployeeList?.filter((e) => e.employeeId === employee.employeeId).length <= 0
                                     ? ''

@@ -1,6 +1,6 @@
 import Head from 'next/head';
 import { isHrPassSlipApprover } from 'apps/portal/src/utils/hooks/useHrPassSlipApprover';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import SideNav from '../../../components/fixed/nav/SideNav';
 import { ContentBody } from '../../../components/modular/custom/containers/ContentBody';
 import { ContentHeader } from '../../../components/modular/custom/containers/ContentHeader';
@@ -18,6 +18,8 @@ import { fetchWithToken } from '../../../utils/hoc/fetcher';
 import { isEmpty } from 'lodash';
 import { UserRole } from 'apps/portal/src/utils/enums/userRoles';
 import dayjs from 'dayjs';
+import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { useApprovalTabs } from '../../../components/fixed/manager-approvals/ApprovalTabs';
 import { createColumnHelper } from '@tanstack/react-table';
 import { DataTablePortal, useDataTable } from 'libs/oneui/src/components/Tables/DataTablePortal';
 import { PassSlip } from 'libs/utils/src/lib/types/pass-slip.type';
@@ -229,11 +231,21 @@ export default function PassSlipApprovals({ employeeDetails }: InferGetServerSid
     }),
   ];
 
+  // for supervisor approval / for dispute first (the manager has to act), then the rest; newest filing first; last 120 days
+  const needsAction = (p: PassSlip) =>
+    p.status === PassSlipStatus.FOR_SUPERVISOR_APPROVAL || p.status === PassSlipStatus.FOR_DISPUTE;
+  const passSlipRows = useMemo(
+    () => prioritizeApprovals(passSlipApplications as Array<PassSlip>, (p) => p.dateOfApplication, needsAction),
+    [passSlipApplications]
+  );
+  // "To act on (n)" / "All"
+  const { rows: tabRows, tabs: approvalTabs } = useApprovalTabs(passSlipRows, needsAction);
+
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: passSlipApplications,
+      data: tabRows,
       columnVisibility: { id: false, employeeId: false },
     },
     ApprovalType.PASSSLIP
@@ -311,7 +323,9 @@ export default function PassSlipApprovals({ employeeDetails }: InferGetServerSid
             ) : (
               <ContentBody>
                 <div>
+                  {approvalTabs}
                   <DataTablePortal
+                    mobileCards
                     onRowClick={(row) => renderRowActions(row.original as PassSlip)}
                     textSize={'text-lg'}
                     model={table}
