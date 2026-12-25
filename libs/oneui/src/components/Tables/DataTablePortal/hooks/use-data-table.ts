@@ -24,7 +24,6 @@ import { PassSlipStatus } from '../../../../../../../libs/utils/src/lib/enums/pa
 import { LeaveStatus } from '../../../../../../../libs/utils/src/lib/enums/leave.enum';
 import { OvertimeStatus } from '../../../../../../../libs/utils/src/lib/enums/overtime.enum';
 import { TrainingStatus } from '../../../../../../../libs/utils/src/lib/enums/training.enum';
-import { TrainingNominationStatus } from '../../../../../../../libs/utils/src/lib/enums/training.enum';
 
 declare module '@tanstack/table-core' {
   interface FilterFns {
@@ -121,9 +120,8 @@ export const useDataTable = <T>(options: DataTableOptions<T>, type: ApprovalType
               ? TrainingStatus.PDC_CHAIRMAN_APPROVAL
               : Approvaltype === ApprovalType.PDC_GM
               ? TrainingStatus.GM_APPROVAL
-              : Approvaltype === ApprovalType.TRAINING_NOMINATION
-              ? TrainingNominationStatus.NOMINATION_PENDING
-              : Approvaltype === ApprovalType.NOMINEE_STATUS
+              : // training selection shows every nomination status, pending ones first (sorted by the page)
+              Approvaltype === ApprovalType.NOMINEE_STATUS
               ? ''
               : '',
         },

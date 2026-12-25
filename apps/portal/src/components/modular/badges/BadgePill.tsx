@@ -18,11 +18,13 @@ type BadgePillProps = {
   variant: Variant;
   textSize?: TextSize;
   icon?: boolean;
+  /** center the pill in its cell */
+  center?: boolean;
 };
 
-const BadgePill: FunctionComponent<BadgePillProps> = ({ label, variant, textSize, icon }) => {
+const BadgePill: FunctionComponent<BadgePillProps> = ({ label, variant, textSize, icon, center }) => {
   return (
-    <div className={`flex items-center justify-start ${textSize ?? 'text-xs'}`}>
+    <div className={`flex items-center ${center ? 'justify-center' : 'justify-start'} ${textSize ?? 'text-xs'}`}>
       {icon ? (
         <span className={`pl-1 py-[0.2rem] h-6 -mr-2 z-10 rounded ${background[variant]} text-center`}>
           {' '}
@@ -30,7 +32,11 @@ const BadgePill: FunctionComponent<BadgePillProps> = ({ label, variant, textSize
         </span>
       ) : null}
 
-      <div className={`px-2 py-[0.2rem] h-6 rounded ${background[variant]} text-center ${icon ? 'pl-3' : ''}`}>
+      <div
+        className={`px-2 py-[0.2rem] min-h-[1.5rem] leading-snug rounded ${background[variant]} text-center ${
+          icon ? 'pl-3' : ''
+        }`}
+      >
         {label}
       </div>
     </div>

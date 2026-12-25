@@ -1,6 +1,6 @@
 /* eslint-disable @nx/enforce-module-boundaries */
 import Head from 'next/head';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import SideNav from '../../../components/fixed/nav/SideNav';
 import { ContentBody } from '../../../components/modular/custom/containers/ContentBody';
 import { ContentHeader } from '../../../components/modular/custom/containers/ContentHeader';
@@ -23,6 +23,9 @@ import { DataTablePortal, useDataTable } from 'libs/oneui/src/components/Tables/
 import { Training } from 'libs/utils/src/lib/types/training.type';
 import { createColumnHelper } from '@tanstack/react-table';
 import dayjs from 'dayjs';
+import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { useApprovalTabs } from '../../../components/fixed/manager-approvals/ApprovalTabs';
+
 import UseRenderTrainingStatus from 'apps/portal/src/utils/functions/RenderTrainingStatus';
 import { TextSize } from 'libs/utils/src/lib/enums/text-size.enum';
 import { UserRole } from 'apps/portal/src/utils/enums/userRoles';
@@ -173,7 +176,12 @@ export default function TrainingSelection({ employeeDetails }: InferGetServerSid
     }),
     columnHelper.accessor('status', {
       header: 'Training Status',
-      cell: (info) => UseRenderTrainingStatus(info.getValue(), TextSize.TEXT_SM),
+      cell: (info) => (
+        // centered in the table; left-aligned on phone cards
+        <div className="flex justify-start sm:justify-center">
+          {UseRenderTrainingStatus(info.getValue(), TextSize.TEXT_SM)}
+        </div>
+      ),
     }),
     columnHelper.accessor('nominationStatus', {
       header: 'Nomination',
@@ -181,11 +189,20 @@ export default function TrainingSelection({ employeeDetails }: InferGetServerSid
     }),
   ];
 
+  // nomination pending first (the manager has to act), then the rest; newest start date first; last 180 days
+  const needsAction = (t: Training) => t.nominationStatus === TrainingNominationStatus.NOMINATION_PENDING;
+  const prioritizedRows = useMemo(
+    () => prioritizeApprovals(trainingList as Array<Training>, (t) => t.trainingStart, needsAction, 180),
+    [trainingList]
+  );
+  // "To act on (n)" / "All"
+  const { rows: tabRows, tabs: approvalTabs } = useApprovalTabs(prioritizedRows, needsAction);
+
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: trainingList,
+      data: tabRows,
       columnVisibility: { id: false, employeeId: false },
     },
     ApprovalType.TRAINING_NOMINATION
@@ -266,7 +283,9 @@ export default function TrainingSelection({ employeeDetails }: InferGetServerSid
             ) : (
               <ContentBody>
                 <div className="pb-10">
+                  {approvalTabs}
                   <DataTablePortal
+                    mobileCards
                     onRowClick={(row) => renderRowActions(row.original as Training)}
                     textSize={'text-lg'}
                     model={table}

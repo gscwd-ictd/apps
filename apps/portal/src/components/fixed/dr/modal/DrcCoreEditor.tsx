@@ -300,7 +300,7 @@ export const DrcCoreEditor = () => {
                     <span className="mr-1 text-gray-400">{index + 1}.</span>
                     {dr.description}
                   </div>
-                  <div className="col-span-8 md:col-span-4">
+                  <div className="self-start col-span-8 md:col-span-4">
                     {loadingCompetencies ? (
                       <LoadingVisual size={5} />
                     ) : (
@@ -325,7 +325,7 @@ export const DrcCoreEditor = () => {
                       </select>
                     )}
                   </div>
-                  <div className="flex items-center col-span-4 gap-1 md:col-span-2">
+                  <div className="flex items-center self-start col-span-4 gap-1 md:col-span-2">
                     <input
                       type="number"
                       min={1}
