@@ -3,9 +3,8 @@
 import dayjs from 'dayjs';
 import { effectiveTimeOut, isFullySuspended, workSuspensionLabel } from '../../utils/functions/WorkSuspensionDtr';
 import { Fragment, FunctionComponent, useEffect, useState } from 'react';
-import useSWR from 'swr';
+import { refreshEmployeeDtr } from 'apps/employee-monitoring/src/utils/helper/employee-dtr-refresh';
 import { useDtrStore } from '../../store/dtr.store';
-import fetcherEMS from '../../utils/fetcher/FetcherEMS';
 import { isEmpty } from 'lodash';
 import { HolidayTypes } from '../../utils/enum/holiday-types.enum';
 import { EmployeeDtrWithSchedule } from 'libs/utils/src/lib/types/dtr.type';
@@ -83,20 +82,6 @@ export const EmployeeDtrTable: FunctionComponent<EmployeeDtrTableProps> = ({ emp
     employeeDailyRecord: state.employeeDailyRecord,
   }));
 
-  const {
-    data: swrDtr,
-    isLoading: swrDtrIsLoading,
-    error: swrDtrError,
-    mutate: mutateDtr,
-  } = useSWR(
-    isDateSearched ? `daily-time-record/employees/${employeeData.companyId}/${selectedYear}/${selectedMonth}` : null,
-    fetcherEMS,
-    {
-      shouldRetryOnError: false,
-      revalidate: true,
-    }
-  );
-
   // compare if after
   const compareIfEarly = (day: string, actualTime: string, scheduledTime: string) => {
     return dayjs(day + ' ' + actualTime).isBefore(day + ' ' + scheduledTime, 'minute');
@@ -137,33 +122,9 @@ export const EmployeeDtrTable: FunctionComponent<EmployeeDtrTableProps> = ({ emp
     else return dayjs('01-01-0000' + ' ' + date).format('hh:mm A');
   };
 
-  // if the dtr date search button is clicked
+  // reload the DTR of the selected month after a successful time log edit (every edit, the selected month kept)
   useEffect(() => {
-    if (isDateSearched) getEmployeeDtr();
-  }, [isDateSearched]);
-
-  // if a result is returned
-  useEffect(() => {
-    setIsDateSearched(false);
-
-    // success
-    if (!isEmpty(swrDtr)) {
-      getEmployeeDtrSuccess(swrDtr.data);
-    }
-
-    // error
-    if (!isEmpty(swrDtrError)) {
-      getEmployeeDtrFail(swrDtrError.message);
-    }
-  }, [swrDtr, swrDtrError]);
-
-  // reload table if successful update of DTR log
-  useEffect(() => {
-    if (!isEmpty(employeeDailyRecord)) {
-      setIsDateSearched(true);
-      mutateDtr();
-      getEmployeeDtr();
-    }
+    if (!isEmpty(employeeDailyRecord)) refreshEmployeeDtr(companyId);
   }, [employeeDailyRecord]);
 
   return (
@@ -192,7 +153,7 @@ export const EmployeeDtrTable: FunctionComponent<EmployeeDtrTableProps> = ({ emp
       ) : null}
 
       {/* getIsLoading || */}
-      {swrDtrIsLoading || getIsLoading || patchIsLoading ? (
+      {getIsLoading || patchIsLoading ? (
         <>
           <LoadingSpinner size="lg" />
         </>

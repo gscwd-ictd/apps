@@ -4,7 +4,7 @@ import { format } from 'date-fns';
 import { useEffect, FunctionComponent } from 'react';
 import { HiOutlineSearch } from 'react-icons/hi';
 import { EmployeeWithDetails } from 'libs/utils/src/lib/types/employee.type';
-import axios from 'axios';
+import { refreshEmployeeDtr } from 'apps/employee-monitoring/src/utils/helper/employee-dtr-refresh';
 import { isEmpty } from 'lodash';
 
 type Month = { month: string; code: string };
@@ -94,36 +94,16 @@ export const DtrDateSelect: FunctionComponent<EmployeeDtrTableProps> = ({ employ
     SetSelectedYear(year);
   };
 
-  // first load search using curent month & year
-  const searchDtr = async () => {
-    if (employeeData.companyId && SelectedYear && SelectedMonth) {
-      try {
-        const { data } = await axios.get(
-          `${process.env.NEXT_PUBLIC_EMPLOYEE_MONITORING_BE_DOMAIN}/daily-time-record/employees/${employeeData.companyId}/${SelectedYear}/${SelectedMonth}`
-        );
-
-        if (!isEmpty(data)) {
-          GetEmployeeDtrSuccess(data);
-        }
-      } catch (error) {
-        GetEmployeeDtrFail(error.message);
-      }
-    }
-  };
-
-  // set zustand store default year and month value
+  // first load: current month & year, unless a month was already picked (kept when coming back / after edits)
   useEffect(() => {
-    SetSelectedYear(format(new Date(), 'yyyy'));
-    SetSelectedMonth(format(new Date(), 'M'));
+    if (SelectedYear === '--' || !SelectedYear) SetSelectedYear(format(new Date(), 'yyyy'));
+    if (SelectedMonth === '--' || !SelectedMonth) SetSelectedMonth(format(new Date(), 'M'));
   }, []);
 
-  // check if selected month and year has been set
-  useEffect(() => {
-    if (SelectedMonth !== '--' && SelectedYear !== '--') {
-      GetEmployeeDtr();
-      searchDtr();
-    }
-  }, [SelectedYear, SelectedMonth]);
+  // the page loads the DTR when the month / year changes (one SWR key); the search button reloads it
+  const selectedMonthItem =
+    months.find((m) => m.code !== '--' && Number(m.code) === Number(SelectedMonth)) ?? months[Number(monthNow)];
+  const selectedYearItem = SelectedYear && SelectedYear !== '--' ? { year: SelectedYear } : { year: yearNow };
 
   return (
     <div className="flex justify-end gap-2">
@@ -131,7 +111,7 @@ export const DtrDateSelect: FunctionComponent<EmployeeDtrTableProps> = ({ employ
         className="w-40"
         data={months}
         textSize="sm"
-        initial={months[Number(monthNow)]}
+        initial={selectedMonthItem}
         // initial={months[0]}
         listDef={list}
         onSelect={(selectedItem) => onChangeMonth(selectedItem.code)}
@@ -142,7 +122,7 @@ export const DtrDateSelect: FunctionComponent<EmployeeDtrTableProps> = ({ employ
         data={years}
         textSize="sm"
         // initial={years[0]}
-        initial={{ year: yearNow }}
+        initial={selectedYearItem}
         listDef={yearList}
         onSelect={(selectedItem) => onChangeYear(selectedItem.year)}
       />
@@ -151,7 +131,7 @@ export const DtrDateSelect: FunctionComponent<EmployeeDtrTableProps> = ({ employ
         variant={'info'}
         size={'sm'}
         loading={false}
-        onClick={() => SetIsDateSearched(true)}
+        onClick={() => refreshEmployeeDtr(employeeData.companyId)}
         type="button"
         disabled={SelectedMonth === '--' || SelectedYear === '--' ? true : false}
       >
