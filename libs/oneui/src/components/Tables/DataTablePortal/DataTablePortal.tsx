@@ -1,5 +1,6 @@
 import { FunctionComponent, ReactElement, useEffect, useState } from 'react';
 import { flexRender } from '@tanstack/react-table';
+import { HiChevronLeft, HiChevronRight, HiChevronUp, HiFilter, HiRefresh } from 'react-icons/hi';
 import { DataTablePortalProps, DataTableProps } from './types/data-table-props';
 import { SortableColumn } from './SortableColumn';
 import { Button } from '@gscwd-apps/oneui';
@@ -45,7 +46,7 @@ export const DataTablePortal = <T extends unknown>({
               onClick={() => setFiltersOpen(!filtersOpen)}
               className="flex items-center gap-1 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md sm:hidden"
             >
-              <i className={`bx ${filtersOpen ? 'bx-chevron-up' : 'bx-filter-alt'}`}></i>
+              {filtersOpen ? <HiChevronUp className="w-4 h-4" /> : <HiFilter className="w-4 h-4" />}
               {filtersOpen ? 'Hide filters' : 'Show filters'}
               {model.getState().columnFilters.some((f) => f.value !== '' && f.value != null) ? (
                 <span className="w-2 h-2 ml-1 bg-indigo-600 rounded-full" />
@@ -73,7 +74,7 @@ export const DataTablePortal = <T extends unknown>({
 
                   <div>
                     <Button id="resetButton" onClick={() => resetFilterInputs()} variant="primary">
-                      <i className="bx bx-reset"></i>
+                      <HiRefresh className="w-5 h-5" aria-label="Reset filters" />
                     </Button>
                     <div className="h-1" />
                   </div>
@@ -185,7 +186,7 @@ export const DataTablePortal = <T extends unknown>({
                     onClick={() => model.previousPage()}
                     disabled={!model.getCanPreviousPage()}
                   >
-                    <i className="bx bxs-chevron-left"></i>
+                    <HiChevronLeft className="w-4 h-4" />
                     {'Previous'}
                   </button>
                   <button
@@ -194,7 +195,7 @@ export const DataTablePortal = <T extends unknown>({
                     disabled={!model.getCanNextPage()}
                   >
                     {'Next'}
-                    <i className="bx bxs-chevron-right"></i>
+                    <HiChevronRight className="w-4 h-4" />
                   </button>
                 </nav>
               </div>
