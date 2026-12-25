@@ -1,4 +1,4 @@
-import { FunctionComponent, ReactElement, useEffect } from 'react';
+import { FunctionComponent, ReactElement, useEffect, useState } from 'react';
 import { flexRender } from '@tanstack/react-table';
 import { DataTablePortalProps, DataTableProps } from './types/data-table-props';
 import { SortableColumn } from './SortableColumn';
@@ -16,6 +16,9 @@ export const DataTablePortal = <T extends unknown>({
   showColumnFilter = false,
   paginate = false,
 }: DataTablePortalProps<T>): ReactElement => {
+  // phones: filters are hidden until "Show filters" is tapped (always shown from the sm breakpoint)
+  const [filtersOpen, setFiltersOpen] = useState(false);
+
   const resetFilterInputs = () => {
     model.resetColumnFilters();
   };
@@ -37,33 +40,46 @@ export const DataTablePortal = <T extends unknown>({
       <div className="order-2 w-full  column-filter-box-wrapper">
         {showColumnFilter ? (
           <div className="py-5">
-            <p className={`pb-1 text-md`}>Filters:</p>
-            {model?.getHeaderGroups().map((headerGroup) => (
-              <div key={headerGroup.id} className="flex flex-wrap items-center">
-                {headerGroup.headers.map((header) => {
-                  return header.isPlaceholder ? null : (
-                    <div key={header.id}>
-                      {header.column.getCanFilter() ? (
-                        <div className="w-full pb-2 sm:w-64 sm:pr-2 sm:pb-0 text-md">
-                          <ColumnFilterPortal
-                            column={header.column}
-                            model={model}
-                            placeholder={header.column.columnDef.header}
-                          />
-                        </div>
-                      ) : null}
-                    </div>
-                  );
-                })}
+            <button
+              type="button"
+              onClick={() => setFiltersOpen(!filtersOpen)}
+              className="flex items-center gap-1 px-3 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-md sm:hidden"
+            >
+              <i className={`bx ${filtersOpen ? 'bx-chevron-up' : 'bx-filter-alt'}`}></i>
+              {filtersOpen ? 'Hide filters' : 'Show filters'}
+              {model.getState().columnFilters.some((f) => f.value !== '' && f.value != null) ? (
+                <span className="w-2 h-2 ml-1 bg-indigo-600 rounded-full" />
+              ) : null}
+            </button>
+            <div className={`${filtersOpen ? 'block mt-3' : 'hidden'} sm:block sm:mt-0`}>
+              <p className={`pb-1 text-md`}>Filters:</p>
+              {model?.getHeaderGroups().map((headerGroup) => (
+                <div key={headerGroup.id} className="flex flex-wrap items-center">
+                  {headerGroup.headers.map((header) => {
+                    return header.isPlaceholder ? null : (
+                      <div key={header.id}>
+                        {header.column.getCanFilter() ? (
+                          <div className="w-full pb-2 sm:w-64 sm:pr-2 sm:pb-0 text-md">
+                            <ColumnFilterPortal
+                              column={header.column}
+                              model={model}
+                              placeholder={header.column.columnDef.header}
+                            />
+                          </div>
+                        ) : null}
+                      </div>
+                    );
+                  })}
 
-                <div>
-                  <Button id="resetButton" onClick={() => resetFilterInputs()} variant="primary">
-                    <i className="bx bx-reset"></i>
-                  </Button>
-                  <div className="h-1" />
+                  <div>
+                    <Button id="resetButton" onClick={() => resetFilterInputs()} variant="primary">
+                      <i className="bx bx-reset"></i>
+                    </Button>
+                    <div className="h-1" />
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
