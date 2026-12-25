@@ -16,6 +16,7 @@ export const DataTablePortal = <T extends unknown>({
   showGlobalFilter = false,
   showColumnFilter = false,
   paginate = false,
+  mobileCards = false,
 }: DataTablePortalProps<T>): ReactElement => {
   // phones: filters are hidden until "Show filters" is tapped (always shown from the sm breakpoint)
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -85,7 +86,46 @@ export const DataTablePortal = <T extends unknown>({
         ) : null}
       </div>
 
-      <div className="order-3 w-full flex overflow-x-auto">
+      {mobileCards ? (
+        <div className="order-3 flex flex-col w-full gap-3 sm:hidden">
+          {model?.getRowModel().rows.length <= 0 ? (
+            <div className="py-5 text-center text-gray-500">--- No Data ---</div>
+          ) : (
+            model?.getRowModel().rows.map((row) => {
+              const cells = row.getVisibleCells();
+              const [first, ...rest] = cells;
+              return (
+                <button
+                  type="button"
+                  key={row.id}
+                  onClick={onRowClick ? () => onRowClick(row) : undefined}
+                  className="flex flex-col w-full gap-2 p-4 text-left bg-white border border-gray-200 rounded-lg shadow-sm active:bg-slate-50"
+                >
+                  {first ? (
+                    <div className="font-semibold text-gray-800">
+                      {flexRender(first.column.columnDef.cell, first.getContext())}
+                    </div>
+                  ) : null}
+                  <div className="grid grid-cols-[auto,1fr] gap-x-3 gap-y-1.5 text-sm items-center">
+                    {rest.map((cell) => (
+                      <div key={cell.id} className="contents">
+                        <span className="text-gray-500 whitespace-nowrap">
+                          {typeof cell.column.columnDef.header === 'string' ? cell.column.columnDef.header : ''}
+                        </span>
+                        <span className="text-gray-800 break-words">
+                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </button>
+              );
+            })
+          )}
+        </div>
+      ) : null}
+
+      <div className={`order-3 w-full overflow-x-auto ${mobileCards ? 'hidden sm:flex' : 'flex'}`}>
         <table className="w-full px-6 py-1 bg-white rounded-md md:px-5 lg:px-4">
           <thead className="text-md text-gray-600 border-b">
             {model?.getHeaderGroups().map((headerGroup) => (

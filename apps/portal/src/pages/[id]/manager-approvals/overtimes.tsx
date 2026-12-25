@@ -19,6 +19,7 @@ import { isEmpty } from 'lodash';
 import { UserRole } from 'apps/portal/src/utils/enums/userRoles';
 import dayjs from 'dayjs';
 import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { useApprovalTabs } from '../../../components/fixed/manager-approvals/ApprovalTabs';
 import { OvertimeAccomplishmentStatus } from 'libs/utils/src/lib/enums/overtime.enum';
 import { createColumnHelper } from '@tanstack/react-table';
 import { EmployeeOvertimeDetail, OvertimeDetails } from 'libs/utils/src/lib/types/overtime.type';
@@ -251,26 +252,24 @@ export default function OvertimeApprovals({ employeeDetails }: InferGetServerSid
   ];
 
   // rows the manager has to act on first, then the rest; newest first; last 120 days
+  const needsAction = (o: OvertimeDetails) =>
+    o.status === OvertimeStatus.PENDING ||
+    (o.status !== OvertimeStatus.CANCELLED &&
+      (o.employees ?? []).some(
+        (e) => e.isAccomplishmentSubmitted && e.accomplishmentStatus === OvertimeAccomplishmentStatus.PENDING
+      ));
   const prioritizedRows = useMemo(
-    () =>
-      prioritizeApprovals(
-        overtimeApplications as Array<OvertimeDetails>,
-        (o) => o.plannedDate,
-        (o) =>
-          o.status === OvertimeStatus.PENDING ||
-          (o.status !== OvertimeStatus.CANCELLED &&
-            (o.employees ?? []).some(
-              (e) => e.isAccomplishmentSubmitted && e.accomplishmentStatus === OvertimeAccomplishmentStatus.PENDING
-            ))
-      ),
+    () => prioritizeApprovals(overtimeApplications as Array<OvertimeDetails>, (o) => o.plannedDate, needsAction),
     [overtimeApplications]
   );
+  // "To act on (n)" / "All"
+  const { rows: tabRows, tabs: approvalTabs } = useApprovalTabs(prioritizedRows, needsAction);
 
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: prioritizedRows,
+      data: tabRows,
       columnVisibility: { id: false, employeeId: false },
     },
     ApprovalType.OVERTIME
@@ -341,7 +340,9 @@ export default function OvertimeApprovals({ employeeDetails }: InferGetServerSid
             ) : (
               <ContentBody>
                 <div>
+                  {approvalTabs}
                   <DataTablePortal
+                    mobileCards
                     onRowClick={(row) => renderRowActions(row.original as OvertimeDetails)}
                     textSize={'text-lg'}
                     model={table}

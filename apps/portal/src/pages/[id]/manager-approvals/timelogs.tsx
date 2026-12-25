@@ -2,6 +2,7 @@ import Head from 'next/head';
 import { useEffect, useMemo } from 'react';
 import { DtrCorrectionStatus } from 'libs/utils/src/lib/enums/dtr.enum';
 import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { useApprovalTabs } from '../../../components/fixed/manager-approvals/ApprovalTabs';
 import SideNav from '../../../components/fixed/nav/SideNav';
 import { ContentBody } from '../../../components/modular/custom/containers/ContentBody';
 import { ContentHeader } from '../../../components/modular/custom/containers/ContentHeader';
@@ -162,21 +163,19 @@ export default function PassSlipApprovals({ employeeDetails }: InferGetServerSid
   ];
 
   // for approval first (the manager has to act), then the rest; newest date to correct first; last 120 days
+  const needsAction = (d: DtrCorrection) => d.status === DtrCorrectionStatus.PENDING;
   const prioritizedRows = useMemo(
-    () =>
-      prioritizeApprovals(
-        dtrCorrectionApplications as Array<DtrCorrection>,
-        (d) => d.dtrDate,
-        (d) => d.status === DtrCorrectionStatus.PENDING
-      ),
+    () => prioritizeApprovals(dtrCorrectionApplications as Array<DtrCorrection>, (d) => d.dtrDate, needsAction),
     [dtrCorrectionApplications]
   );
+  // "To act on (n)" / "All"
+  const { rows: tabRows, tabs: approvalTabs } = useApprovalTabs(prioritizedRows, needsAction);
 
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: prioritizedRows,
+      data: tabRows,
       columnVisibility: {
         id: false,
         employeeId: false,
@@ -244,7 +243,9 @@ export default function PassSlipApprovals({ employeeDetails }: InferGetServerSid
               ) : (
                 <ContentBody>
                   <div>
+                    {approvalTabs}
                     <DataTablePortal
+                      mobileCards
                       onRowClick={(row) => renderRowActions(row.original as DtrCorrection)}
                       textSize={'text-lg'}
                       model={table}
