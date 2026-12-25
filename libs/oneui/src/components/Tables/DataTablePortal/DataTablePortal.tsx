@@ -30,7 +30,7 @@ export const DataTablePortal = <T extends unknown>({
 
   return (
     <>
-      <div className="order-1 w-1/2 search-box-wrapper">
+      <div className="order-1 w-full sm:w-1/2 search-box-wrapper">
         {showGlobalFilter ? <GlobalFilterPortal model={model} /> : null}
       </div>
 
@@ -44,7 +44,7 @@ export const DataTablePortal = <T extends unknown>({
                   return header.isPlaceholder ? null : (
                     <div key={header.id}>
                       {header.column.getCanFilter() ? (
-                        <div className="w-64 pr-2 text-md">
+                        <div className="w-full pb-2 sm:w-64 sm:pr-2 sm:pb-0 text-md">
                           <ColumnFilterPortal
                             column={header.column}
                             model={model}
@@ -77,7 +77,7 @@ export const DataTablePortal = <T extends unknown>({
                   <th
                     key={header.id}
                     scope="col"
-                    className="px-5 py-3 break-words text-md font-semibold text-left text-black align-middle border-l-0 border-r-0 bg-blueGray-50 text-blueGray-500 border-blueGray-100"
+                    className="px-3 py-3 sm:px-5 whitespace-nowrap text-sm sm:text-md font-semibold text-left text-black align-middle border-l-0 border-r-0 bg-blueGray-50 text-blueGray-500 border-blueGray-100"
                     colSpan={header.colSpan}
                   >
                     {header.isPlaceholder ? null : (
@@ -122,7 +122,7 @@ export const DataTablePortal = <T extends unknown>({
                       return (
                         <td
                           key={cell.id}
-                          className="px-5 py-3 break-words text-md align-middle border-t-0 border-l-0 border-r-0"
+                          className="px-3 py-3 sm:px-5 break-words text-sm sm:text-md align-middle border-t-0 border-l-0 border-r-0"
                         >
                           {flexRender(cell.column.columnDef.cell, cell.getContext())}
                         </td>
@@ -137,11 +137,11 @@ export const DataTablePortal = <T extends unknown>({
       </div>
 
       {model && paginate ? (
-        <div className="order-4 w-full flex px-6 py-3 space-x-3 bg-white border-t border-gray-200 sm:px-4">
-          <div className="left-container w-full flex items-center sm:w-1/2"></div>
+        <div className="order-4 w-full flex px-0 py-3 mb-8 space-x-3 bg-white border-t border-gray-200 sm:px-4">
+          <div className="left-container hidden sm:flex items-center sm:w-1/2"></div>
           <div className="right-container w-full flex items-center justify-end gap-2 sm:w-1/2">
             {/* Next and Previous button */}
-            <div className="flex justify-between flex-1 sm:hidden">
+            <div className="flex items-center justify-between flex-1 sm:hidden">
               <button
                 className="relative inline-flex items-center px-4 py-2 text-md font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                 onClick={() => model.previousPage()}
@@ -149,6 +149,9 @@ export const DataTablePortal = <T extends unknown>({
               >
                 {'Previous'}
               </button>
+              <span className="text-sm text-gray-600 whitespace-nowrap">
+                Page {model.getState().pagination.pageIndex + 1} of {Math.max(1, model.getPageCount())}
+              </span>
               <button
                 className="relative inline-flex items-center px-4 py-2 ml-3 text-md font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50"
                 onClick={() => model.nextPage()}
@@ -185,7 +188,7 @@ export const DataTablePortal = <T extends unknown>({
             <div className="hidden text-md text-gray-700 sm:flex">
               <div className="pr-1">Page</div>
               <div className="whitespace-nowrap">
-                {model.getState().pagination.pageIndex + 1} of {model.getPageCount()}
+                {model.getState().pagination.pageIndex + 1} of {Math.max(1, model.getPageCount())}
               </div>
             </div>
 

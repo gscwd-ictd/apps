@@ -65,6 +65,7 @@ export type OvertimeDetails = {
   id: string;
   createdAt: string;
   plannedDate: string;
+  dateOfFiling?: string | null; // when the overtime application was filed
   dateApproved: string;
   estimatedHours: string;
   purpose: string;

@@ -1,5 +1,5 @@
 import Head from 'next/head';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import SideNav from '../../../components/fixed/nav/SideNav';
 import { ContentBody } from '../../../components/modular/custom/containers/ContentBody';
 import { ContentHeader } from '../../../components/modular/custom/containers/ContentHeader';
@@ -18,6 +18,8 @@ import { fetchWithToken } from '../../../utils/hoc/fetcher';
 import { isEmpty } from 'lodash';
 import { UserRole } from 'apps/portal/src/utils/enums/userRoles';
 import dayjs from 'dayjs';
+import { prioritizeApprovals } from '../../../utils/helpers/approvals-order';
+import { OvertimeAccomplishmentStatus } from 'libs/utils/src/lib/enums/overtime.enum';
 import { createColumnHelper } from '@tanstack/react-table';
 import { EmployeeOvertimeDetail, OvertimeDetails } from 'libs/utils/src/lib/types/overtime.type';
 import ApprovalsOvertimeModal from 'apps/portal/src/components/fixed/manager-approvals/ApprovalsOvertimeModal';
@@ -248,11 +250,27 @@ export default function OvertimeApprovals({ employeeDetails }: InferGetServerSid
     }),
   ];
 
+  // rows the manager has to act on first, then the rest; newest first; last 120 days
+  const prioritizedRows = useMemo(
+    () =>
+      prioritizeApprovals(
+        overtimeApplications as Array<OvertimeDetails>,
+        (o) => o.plannedDate,
+        (o) =>
+          o.status === OvertimeStatus.PENDING ||
+          (o.status !== OvertimeStatus.CANCELLED &&
+            (o.employees ?? []).some(
+              (e) => e.isAccomplishmentSubmitted && e.accomplishmentStatus === OvertimeAccomplishmentStatus.PENDING
+            ))
+      ),
+    [overtimeApplications]
+  );
+
   // React Table initialization
   const { table } = useDataTable(
     {
       columns: columns,
-      data: overtimeApplications,
+      data: prioritizedRows,
       columnVisibility: { id: false, employeeId: false },
     },
     ApprovalType.OVERTIME

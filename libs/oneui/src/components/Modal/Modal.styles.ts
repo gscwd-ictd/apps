@@ -7,7 +7,7 @@ export const overlayClass = () => {
 
 export const panelContainerClass = ({ size }: ModalProps) => {
   return cls('fixed inset-0 overflow-auto', {
-    'p-5': size === 'full',
+    'p-2 sm:p-5': size === 'full',
     'py-14': size !== 'full',
   });
 };
@@ -36,7 +36,7 @@ export const panelClass = ({ size, className, fixedHeight }: ModalProps, shake: 
     'sm:w-full lg:w-[45%]': size === 'md',
     'sm:w-full lg:w-[65%]': size === 'lg',
     'sm:w-full lg:w-[80%]': size === 'xl',
-    'sm:w-full lg:w-[100%]': size === 'full',
+    'w-full': size === 'full', // full width on phones too
   });
 };
 
