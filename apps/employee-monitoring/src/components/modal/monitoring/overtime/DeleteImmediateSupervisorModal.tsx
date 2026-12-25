@@ -56,6 +56,11 @@ const DeleteImmediateSupervisorModal: FunctionComponent<DeleteModalProps> = ({
       SetErrorUnassignImmediateSupervisor(result);
     } else {
       SetUnassignImmediateSupervisor(result);
+      // remove the row right away (the list is also reloaded from the server)
+      const { overtimeImmediateSupervisors, setOvertimeImmediateSupervisors } = useOvertimeStore.getState();
+      setOvertimeImmediateSupervisors(
+        (overtimeImmediateSupervisors ?? []).filter((supervisor) => supervisor.id !== immediateSupervisorId)
+      );
 
       closeModalAction();
     }
