@@ -24,7 +24,7 @@ export type MonthlyScheduleSheet = {
     fullName: string;
     positionTitle: string;
     natureOfAppointment: string;
-    days: Array<{ date: string; code: string | null; isRestDay: boolean }>;
+    days: Array<{ date: string; code: string | null; isRestDay: boolean; isChanged?: boolean }>;
   }>;
 };
 
@@ -76,6 +76,24 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
 });
+
+// one color per schedule code (S1, S2, ...), light enough to read the code in print
+const SCHEDULE_COLORS = [
+  '#bfdbfe',
+  '#bbf7d0',
+  '#fed7aa',
+  '#e9d5ff',
+  '#fecdd3',
+  '#a5f3fc',
+  '#fef08a',
+  '#d9f99d',
+  '#c7d2fe',
+  '#fbcfe8',
+];
+const colorOf = (code: string | null) => {
+  const n = code && /^S\d+$/.test(code) ? Number(code.slice(1)) - 1 : -1;
+  return n >= 0 ? SCHEDULE_COLORS[n % SCHEDULE_COLORS.length] : undefined;
+};
 
 const time12 = (t?: string) => (t ? dayjs(`2000-01-01 ${t}`).format('h:mm A') : '');
 
@@ -150,10 +168,17 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
                   style={[
                     styles.cell,
                     { width: dayW, paddingHorizontal: 0 },
-                    c.isRestDay ? styles.rest : dayStyle(c.date, sheet.days[idx].weekday),
+                    c.isRestDay
+                      ? styles.rest
+                      : colorOf(c.code)
+                      ? { backgroundColor: colorOf(c.code) }
+                      : dayStyle(c.date, sheet.days[idx].weekday),
+                    c.isChanged ? { borderWidth: 1, borderColor: '#dc2626' } : {},
                   ]}
                 >
-                  <Text style={styles.dayCell}>{c.code ?? '-'}</Text>
+                  <Text style={[styles.dayCell, c.isChanged ? { fontFamily: 'Helvetica-Bold', color: '#b91c1c' } : {}]}>
+                    {(c.code ?? '-') + (c.isChanged ? '*' : '')}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -164,11 +189,41 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
         <View style={styles.legend} wrap={false}>
           <Text style={[styles.legendItem, { width: '100%', fontFamily: 'Helvetica-Bold' }]}>Legend</Text>
           {sheet.schedules.map((s) => (
-            <Text key={s.scheduleId} style={styles.legendItem}>
-              {s.code} - {s.scheduleName} ({time12(s.timeIn)} - {time12(s.timeOut)})
-            </Text>
+            <View key={s.scheduleId} style={[styles.legendItem, { flexDirection: 'row', alignItems: 'center' }]}>
+              <View
+                style={{
+                  width: 16,
+                  height: 8,
+                  marginRight: 4,
+                  backgroundColor: colorOf(s.code),
+                  borderWidth: 0.5,
+                  borderColor: '#555',
+                }}
+              />
+              <Text>
+                {s.code} - {s.scheduleName} ({time12(s.timeIn)} - {time12(s.timeOut)})
+              </Text>
+            </View>
           ))}
-          <Text style={styles.legendItem}>RD - Rest day</Text>
+          <View style={[styles.legendItem, { flexDirection: 'row', alignItems: 'center' }]}>
+            <View
+              style={{
+                width: 16,
+                height: 8,
+                marginRight: 4,
+                backgroundColor: '#e5e7eb',
+                borderWidth: 0.5,
+                borderColor: '#555',
+              }}
+            />
+            <Text>RD - Rest day</Text>
+          </View>
+          <View style={[styles.legendItem, { flexDirection: 'row', alignItems: 'center' }]}>
+            <View style={{ width: 16, height: 8, marginRight: 4, borderWidth: 1, borderColor: '#dc2626' }} />
+            <Text style={{ color: '#b91c1c' }}>
+              S1* - Changed for the employee (not from this group&apos;s scheduling sheet)
+            </Text>
+          </View>
           <Text style={styles.legendItem}>- (dash) - No schedule</Text>
           {sheet.holidays.map((h) => (
             <Text key={h.date} style={styles.legendItem}>
