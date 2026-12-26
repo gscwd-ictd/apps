@@ -12,7 +12,6 @@ import { isEmpty } from 'lodash';
 import { Dispatch, FunctionComponent, SetStateAction, useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { OfficeSchema } from './OfficeSchema';
-import { mutate } from 'swr';
 
 type EditDailySchedModalProps = {
   modalState: boolean;
@@ -108,10 +107,7 @@ const EditOfficeTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
       setConfirmAlertIsOpen(false);
       closeModal();
 
-      // mutate the time log table to get updated data
-      mutate((key) => typeof key === 'string' && key.startsWith('daily-time-record/employees'), undefined, {
-        revalidate: true,
-      });
+      // the DTR table reloads the selected month (EmployeeDtrTable)
     }
   };
 

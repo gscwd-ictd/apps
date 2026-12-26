@@ -18,6 +18,7 @@ import { Navigate } from 'apps/employee-monitoring/src/components/router/navigat
 import AddRemarksDTRModal from 'apps/employee-monitoring/src/components/modal/employees/AddRemarksDTRModal';
 
 import useSWR from 'swr';
+import { employeeDtrKey, refreshEmployeeDtr } from 'apps/employee-monitoring/src/utils/helper/employee-dtr-refresh';
 import fetcherEMS from 'apps/employee-monitoring/src/utils/fetcher/FetcherEMS';
 
 export default function Index({ employeeData }: InferGetServerSidePropsType<typeof getServerSideProps>) {
@@ -69,8 +70,9 @@ export default function Index({ employeeData }: InferGetServerSidePropsType<type
   }));
 
   // scheduling store
-  const { postResponse } = useScheduleSheetStore((state) => ({
+  const { postResponse, deleteResponse } = useScheduleSheetStore((state) => ({
     postResponse: state.employeeSchedule.postResponse,
+    deleteResponse: state.employeeSchedule.deleteResponse,
   }));
 
   useEffect(() => {
@@ -82,7 +84,7 @@ export default function Index({ employeeData }: InferGetServerSidePropsType<type
     isLoading: swrEmployeeDtrLoading,
     error: swrEmployeeDtrError,
     mutate: swrMutateEmployeeDtr,
-  } = useSWR(`/daily-time-record/employees/${employeeData.companyId}/${selectedYear}/${selectedMonth}`, fetcherEMS, {
+  } = useSWR(employeeDtrKey(employeeData.companyId, selectedYear, selectedMonth), fetcherEMS, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   });
@@ -106,15 +108,20 @@ export default function Index({ employeeData }: InferGetServerSidePropsType<type
 
   // clear errors
   useEffect(() => {
-    if (!isEmpty(postResponse) || !isEmpty(dtrRemarksToSelectedDates) || !isEmpty(dtrRemarks)) {
-      swrMutateEmployeeDtr();
-      getEmployeeDtr();
+    // schedule added / removed, remarks added / edited: reload the DTR of the selected month (every time)
+    if (
+      !isEmpty(postResponse) ||
+      !isEmpty(deleteResponse) ||
+      !isEmpty(dtrRemarksToSelectedDates) ||
+      !isEmpty(dtrRemarks)
+    ) {
+      refreshEmployeeDtr(employeeData.companyId);
 
       setTimeout(() => {
         emptyErrorsAndResponse();
       }, 5000);
     }
-  }, [postResponse, dtrRemarksToSelectedDates, dtrRemarks]);
+  }, [postResponse, deleteResponse, dtrRemarksToSelectedDates, dtrRemarks]);
 
   return (
     <>
