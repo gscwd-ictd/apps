@@ -38,9 +38,10 @@ const NAME_W = 170;
 
 const styles = StyleSheet.create({
   page: { paddingVertical: 22, paddingHorizontal: MARGIN, fontFamily: 'Helvetica', fontSize: 7, color: '#111' },
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginBottom: 6 },
-  logo: { width: 56, height: 56, marginRight: 70 },
-  headerText: { alignItems: 'center' },
+  header: { position: 'relative', alignItems: 'center', justifyContent: 'center', marginBottom: 6, minHeight: 58 },
+  // logo sits left of the centered text, so the text block is centered on the page
+  logo: { position: 'absolute', left: (PAGE_WIDTH - MARGIN * 2) / 2 - 220, top: 0, width: 56, height: 56 },
+  headerText: { alignItems: 'center', textAlign: 'center' },
   republic: { fontSize: 9 },
   agency: { fontSize: 10.5, fontFamily: 'Helvetica-Bold', color: '#1f4e9a' },
   address: { fontSize: 9 },
