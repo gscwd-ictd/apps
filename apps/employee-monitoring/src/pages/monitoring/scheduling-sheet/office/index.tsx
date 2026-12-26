@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import fetcherEMS from 'apps/employee-monitoring/src/utils/fetcher/FetcherEMS';
 import useSWR from 'swr';
 import { isEmpty } from 'lodash';
+import PrintScheduleSheetModal from 'apps/employee-monitoring/src/components/modal/monitoring/scheduling-sheet/PrintScheduleSheetModal';
 import AddOfficeSsModal from 'apps/employee-monitoring/src/components/modal/monitoring/scheduling-sheet/office/AddOfficeSsModal';
 import ViewOfficeSsModal from 'apps/employee-monitoring/src/components/modal/monitoring/scheduling-sheet/office/ViewOfficeSsModal';
 import DeleteOfficeSsModal from 'apps/employee-monitoring/src/components/modal/monitoring/scheduling-sheet/office/DeleteOfficeSsModal';
@@ -52,6 +53,9 @@ export default function Index() {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   });
+
+  // print monthly schedule modal
+  const [printModalIsOpen, setPrintModalIsOpen] = useState<boolean>(false);
 
   // add modal
   const [addModalIsOpen, setAddModalIsOpen] = useState<boolean>(false);
@@ -269,6 +273,12 @@ export default function Index() {
           rowData={currentRowData}
         />
 
+        <PrintScheduleSheetModal
+          modalState={printModalIsOpen}
+          setModalState={setPrintModalIsOpen}
+          closeModalAction={() => setPrintModalIsOpen(false)}
+        />
+
         <Can I="access" this="Schedules">
           <div className="sm:px-2 md:px-2 lg:px-5">
             <Card>
@@ -276,7 +286,14 @@ export default function Index() {
                 <LoadingSpinner size="lg" />
               ) : (
                 <div className="flex flex-row flex-wrap">
-                  <div className="flex justify-end order-2 w-1/2 table-actions-wrapper">
+                  <div className="flex flex-wrap justify-end order-2 w-1/2 gap-y-2 table-actions-wrapper">
+                    <button
+                      type="button"
+                      className="text-white bg-emerald-600 hover:bg-emerald-700 focus:outline-none font-medium rounded-md text-xs p-2.5 text-center inline-flex items-center mr-2"
+                      onClick={() => setPrintModalIsOpen(true)}
+                    >
+                      <i className="bx bx-printer"></i>&nbsp; Print Monthly Schedule
+                    </button>
                     <button
                       type="button"
                       className="text-white bg-blue-700 hover:bg-blue-800 focus:outline-none focus:ring-blue-300 font-medium rounded-md text-xs p-2.5 text-center inline-flex items-center mr-2 dark:bg-blue-400 dark:hover:bg-blue-500 dark:focus:ring-blue-600"
