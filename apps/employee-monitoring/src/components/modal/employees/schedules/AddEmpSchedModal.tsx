@@ -17,7 +17,6 @@ import { SelectOption } from 'libs/utils/src/lib/types/select.type';
 import UseRestDaysOptionToNumberArray from 'apps/employee-monitoring/src/utils/functions/ConvertRestDaysOptionToNumberArray';
 import Toggle from '../../../switch/Toggle';
 import DailyTimeRecordCalendar from '../DailyTimeRecordCalendar';
-import { mutate } from 'swr';
 import { AuthmiddlewareContext } from 'apps/employee-monitoring/src/pages/_app';
 
 type AddEmpSchedModalProps = {
@@ -58,6 +57,8 @@ const AddEmpSchedModal: FunctionComponent<AddEmpSchedModalProps> = ({
   const [selectScheduleModalIsOpen, setSelectScheduleModalIsopen] = useState<boolean>(false);
 
   const [selectedRestDays, setSelectedRestDays] = useState<Array<SelectOption>>([]);
+  // a date-range schedule needs rest days; specific dates (date picker) do not
+  const [restDaysError, setRestDaysError] = useState('');
 
   // open select schedule modal
   const openSelectScheduleModal = () => setSelectScheduleModalIsopen(true);
@@ -116,6 +117,12 @@ const AddEmpSchedModal: FunctionComponent<AddEmpSchedModalProps> = ({
     //append the restDays to employeewithschedule object
     data.restDays = UseRestDaysOptionToNumberArray(selectedRestDays);
 
+    if (!Array.isArray(data.dtrDates) && (!data.restDays || data.restDays.length === 0)) {
+      setRestDaysError('Rest days are required for a schedule with a date range.');
+      return;
+    }
+    setRestDaysError('');
+
     const {
       id,
       lunchIn,
@@ -148,10 +155,7 @@ const AddEmpSchedModal: FunctionComponent<AddEmpSchedModalProps> = ({
       // close the modal since it is a success
       onCloseScheduleSheet();
 
-      // mutate the time log table to get updated data
-      mutate((key) => typeof key === 'string' && key.startsWith('daily-time-record/employees'), undefined, {
-        revalidate: true,
-      });
+      // the DTR page reloads the selected month on the post response
     } else if (error) {
       // post scheduling sheet fail
       postEmployeeScheduleFail(result);
@@ -167,6 +171,7 @@ const AddEmpSchedModal: FunctionComponent<AddEmpSchedModalProps> = ({
   const onCloseScheduleSheet = () => {
     reset();
     setSelectedRestDays([]);
+    setRestDaysError('');
     setSelectedScheduleId('');
     closeModalAction();
   };
@@ -437,9 +442,13 @@ const AddEmpSchedModal: FunctionComponent<AddEmpSchedModalProps> = ({
                   label="Rest Days"
                   multiple
                   options={listOfRestDays}
-                  onChange={(o) => setSelectedRestDays(o)}
+                  onChange={(o) => {
+                    setSelectedRestDays(o);
+                    if (o?.length) setRestDaysError('');
+                  }}
                   value={selectedRestDays}
                 />
+                {restDaysError ? <span className="text-xs text-red-500">{restDaysError}</span> : null}
               </div>
             </form>
           </div>
