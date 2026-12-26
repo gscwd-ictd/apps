@@ -34,8 +34,7 @@ type Props = { sheet: MonthlyScheduleSheet; preparedBy?: string };
 const PAGE_WIDTH = 936;
 const MARGIN = 24;
 const NO_W = 18;
-const NAME_W = 140;
-const POSITION_W = 112;
+const NAME_W = 170;
 
 const styles = StyleSheet.create({
   page: { paddingVertical: 22, paddingHorizontal: MARGIN, fontFamily: 'Helvetica', fontSize: 7, color: '#111' },
@@ -96,7 +95,7 @@ export const GscwdLetterhead = () => (
 
 const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
   const dayCount = sheet.days.length;
-  const dayW = (PAGE_WIDTH - MARGIN * 2 - NO_W - NAME_W - POSITION_W) / dayCount;
+  const dayW = (PAGE_WIDTH - MARGIN * 2 - NO_W - NAME_W) / dayCount;
   const holidayDates = new Set(sheet.holidays.map((h) => h.date));
   const monthLabel = dayjs(`${sheet.year}-${String(sheet.month).padStart(2, '0')}-01`).format('MMMM YYYY');
 
@@ -119,9 +118,6 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
           </View>
           <View style={[styles.cell, { width: NAME_W }]}>
             <Text style={styles.th}>Name</Text>
-          </View>
-          <View style={[styles.cell, { width: POSITION_W }]}>
-            <Text style={styles.th}>Position</Text>
           </View>
           {sheet.days.map((d) => (
             <View
@@ -147,9 +143,6 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
               </View>
               <View style={[styles.cell, { width: NAME_W }]}>
                 <Text>{e.fullName}</Text>
-              </View>
-              <View style={[styles.cell, { width: POSITION_W }]}>
-                <Text style={{ fontSize: 6 }}>{e.positionTitle}</Text>
               </View>
               {e.days.map((c, idx) => (
                 <View
