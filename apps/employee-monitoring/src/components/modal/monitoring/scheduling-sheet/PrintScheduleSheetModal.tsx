@@ -42,6 +42,7 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
   const [groups, setGroups] = useState<GroupOption[]>([]);
   const [natures, setNatures] = useState<NatureOption[]>([]);
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
+  const [period, setPeriod] = useState<'whole' | 'first' | 'second'>(dayjs().date() <= 15 ? 'first' : 'second');
 
   const { data: swrSchedules, isLoading: schedulesLoading } = useSWR(modalState ? '/schedules' : null, fetcherEMS, {
     shouldRetryOnError: false,
@@ -65,7 +66,7 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
   const [year, monthNo] = month ? month.split('-').map(Number) : [0, 0];
   const query =
     schedules.length && year && monthNo
-      ? `/custom-groups/monthly-schedule?year=${year}&month=${monthNo}` +
+      ? `/custom-groups/monthly-schedule?year=${year}&month=${monthNo}&period=${period}` +
         `&schedule_ids=${schedules.map((s) => s.id).join(',')}` +
         (groups.length ? `&custom_group_ids=${groups.map((g) => g.id).join(',')}` : '') +
         (natures.length ? `&natures=${encodeURIComponent(natures.map((n) => n.value).join(','))}` : '')
@@ -109,7 +110,7 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
       <Modal.Body>
         <div className="flex flex-col gap-4 px-2">
           <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
-            <label className="flex flex-col text-xs text-gray-600 lg:col-span-4">
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-3">
               <span>
                 Schedules <span className="text-red-500">*</span>
               </span>
@@ -129,7 +130,7 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
                 />
               </div>
             </label>
-            <label className="flex flex-col text-xs text-gray-600 lg:col-span-3">
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-2">
               Custom Groups (optional)
               <div className="mt-1">
                 <Select
@@ -170,11 +171,25 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
                 className="mt-1 px-2 py-1.5 text-sm border border-gray-300 rounded"
               />
             </label>
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-2">
+              Period
+              <select
+                value={period}
+                onChange={(e) => setPeriod(e.target.value as 'whole' | 'first' | 'second')}
+                className="mt-1 px-2 py-1.5 text-sm border border-gray-300 rounded"
+              >
+                <option value="first">1st half (1-15)</option>
+                <option value="second">2nd half (16-{month ? dayjs(month + '-01').daysInMonth() : 31})</option>
+                <option value="whole">Whole month</option>
+              </select>
+            </label>
             <div className="lg:col-span-1">
               {sheet && sheet.employees.length > 0 ? (
                 <PDFDownloadLink
                   document={<MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />}
-                  fileName={`Monthly Schedule - ${dayjs(month + '-01').format('MMMM YYYY')}.pdf`}
+                  fileName={`Monthly Schedule - ${dayjs(month + '-01').format('MMMM YYYY')}${
+                    period === 'first' ? ' (1-15)' : period === 'second' ? ' (16-end)' : ''
+                  }.pdf`}
                   className="block px-3 py-2 text-sm text-center text-white bg-blue-500 rounded hover:bg-blue-600"
                 >
                   Download PDF
