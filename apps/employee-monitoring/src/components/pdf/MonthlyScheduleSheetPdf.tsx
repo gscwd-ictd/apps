@@ -37,7 +37,7 @@ type Props = { sheet: MonthlyScheduleSheet; preparedBy?: string };
 const PAGE_WIDTH = 936;
 const MARGIN = 24;
 const NO_W = 18;
-const NAME_W = 150;
+const NAME_W = 112;
 const NATURE_W = 26;
 
 const styles = StyleSheet.create({
@@ -197,7 +197,7 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
                 <Text style={{ textAlign: 'center' }}>{i + 1}</Text>
               </View>
               <View style={[styles.cell, { width: NAME_W }]}>
-                <Text>{e.fullName}</Text>
+                <Text style={{ fontSize: 6.3 }}>{e.fullName}</Text>
               </View>
               <View style={[styles.cell, { width: NATURE_W }]}>
                 <Text style={{ textAlign: 'center', fontSize: 6 }}>{NATURE_SHORT[e.natureOfAppointment] ?? ''}</Text>
