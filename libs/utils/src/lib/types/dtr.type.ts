@@ -78,6 +78,7 @@ export type DtrCorrection = {
 
 //for employee view - dtr page
 export type DtrCorrectionForEmployee = {
+  id?: string;
   lunchIn: string;
   lunchOut: string;
   remarks: string;

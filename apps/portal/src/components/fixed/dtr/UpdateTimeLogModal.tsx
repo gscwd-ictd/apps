@@ -18,6 +18,7 @@ import { useEmployeeStore } from 'apps/portal/src/store/employee.store';
 import useSWR from 'swr';
 import { fetchWithToken } from 'apps/portal/src/utils/hoc/fetcher';
 import { ScheduleBases } from 'libs/utils/src/lib/enums/schedule.enum';
+import { checkTimeLogCorrection, formatWorked } from 'apps/portal/src/utils/helpers/time-log-correction';
 
 type EditDailySchedModalProps = {
   modalState: boolean;
@@ -89,7 +90,29 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
     setConfirmUpdateModalIsOpen(true);
   };
 
+  // a correction still for approval can be edited by the employee (until the manager acts on it)
+  const isPending = rowData?.dtrCorrection?.status === DtrCorrectionStatus.PENDING;
+  const isLocked = !!rowData?.dtrCorrection?.status && !isPending;
+
   const setDefaultValues = (rowData: EmployeeDtrWithSchedule, remarks: string) => {
+    if (rowData?.dtrCorrection?.status === DtrCorrectionStatus.PENDING) {
+      const c = rowData.dtrCorrection;
+      const values = {
+        dtrId: rowData?.dtr?.id,
+        companyId: rowData?.companyId,
+        dtrDate: rowData?.day,
+        timeIn: removeSeconds(c.timeIn),
+        lunchIn: removeSeconds(c.lunchIn),
+        lunchOut: removeSeconds(c.lunchOut),
+        timeOut: removeSeconds(c.timeOut),
+        withLunch: true,
+        shift: rowData?.schedule?.shift,
+        remarks: c.remarks ?? '',
+      };
+      reset(values);
+      setDefaultDtrValues(values);
+      return;
+    }
     reset({
       dtrId: rowData?.dtr?.id,
       companyId: rowData?.companyId,
@@ -134,6 +157,12 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
     }
   }, [modalState]);
 
+  // same checks as the server: order of the logs, night shift may pass midnight, at least 1 hour of work
+  const correctionCheck = checkTimeLogCorrection(
+    { timeIn: watch('timeIn'), lunchOut: watch('lunchOut'), lunchIn: watch('lunchIn'), timeOut: watch('timeOut') },
+    rowData?.schedule
+  );
+
   // cancel action for Confirmation Application Modal
   const closeConfirmationModal = async () => {
     setConfirmUpdateModalIsOpen(false);
@@ -156,6 +185,8 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
           lunchOut: watch('lunchOut'),
           remarks: watch('remarks'),
         }}
+        correctionId={isPending ? rowData?.dtrCorrection?.id : undefined}
+        schedule={rowData?.schedule}
         title={'Time Log Correction'}
       />
 
@@ -208,7 +239,9 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                 {rowData?.hasPendingDtrCorrection ? (
                   <AlertNotification
                     alertType={'warning'}
-                    notifMessage={'You currently have a pending Time Log Correction application for this date.'}
+                    notifMessage={
+                      'You have a Time Log Correction for approval on this date. You can still edit it until your manager acts on it.'
+                    }
                     dismissible={false}
                   />
                 ) : null}
@@ -301,7 +334,7 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                             : 'bg-inherit'
                         }
                       `}
-                      disabled={rowData?.dtrCorrection?.status ? true : false}
+                      disabled={isLocked}
                       // disabled={rowData.dtr?.timeIn ? true : rowData?.dtrCorrection?.status ? true : false}
                     />
                   </div>
@@ -341,11 +374,11 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                       `}
                           disabled={
                             getValues('withLunch') === true
-                              ? rowData.dtr?.lunchOut
+                              ? isPending
+                                ? false
+                                : rowData.dtr?.lunchOut
                                 ? true
-                                : rowData?.dtrCorrection?.status
-                                ? true
-                                : false
+                                : isLocked
                               : true
                           }
                         />
@@ -385,11 +418,11 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                       `}
                           disabled={
                             getValues('withLunch') === true
-                              ? rowData.dtr?.lunchIn
+                              ? isPending
+                                ? false
+                                : rowData.dtr?.lunchIn
                                 ? true
-                                : rowData?.dtrCorrection?.status
-                                ? true
-                                : false
+                                : isLocked
                               : true
                           }
                         />
@@ -434,14 +467,13 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                             : 'bg-inherit'
                         }
                       `}
-                      disabled={rowData?.dtrCorrection?.status ? true : false}
+                      disabled={isLocked}
                       // disabled={rowData?.dtr?.timeOut ? true : rowData?.dtrCorrection?.status ? true : false}
                     />
                   </div>
                 </div>
 
-                {rowData?.dtrCorrection?.status === DtrCorrectionStatus.DISAPPROVED ||
-                rowData?.dtrCorrection?.status === DtrCorrectionStatus.PENDING ? (
+                {rowData?.dtrCorrection?.status === DtrCorrectionStatus.DISAPPROVED ? (
                   <>
                     <hr className="w-full mt-2 mb-4"></hr>
                     <div className="flex flex-col justify-start items-start w-full sm:w-1/2 sm:pr-5 px-0.5 pb-3  ">
@@ -511,16 +543,17 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                 ) : null}
 
                 <div className="flex flex-col justify-start items-start w-full px-0.5 pb-3  ">
-                  {rowData?.dtrCorrection?.remarks ? (
+                  {rowData?.dtrCorrection?.remarks && !isPending ? (
                     <label className="font-medium text-gray-900 dark:text-gray-800 text-sm whitespace-nowrap pb-0.5 ">
                       Reason:
                     </label>
                   ) : null}
 
                   <div className="w-full">
-                    {rowData?.dtrCorrection?.remarks ? (
+                    {rowData?.dtrCorrection?.remarks && !isPending ? (
                       <label className=" text-sm ml-5">{rowData?.dtrCorrection?.remarks ?? 'N/A'}</label>
-                    ) : rowData?.dtr?.timeIn &&
+                    ) : !isPending &&
+                      rowData?.dtr?.timeIn &&
                       rowData?.dtr?.lunchOut &&
                       rowData?.dtr?.lunchIn &&
                       rowData?.dtr?.timeOut ? null : (
@@ -561,13 +594,32 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                 </div>
               </div>
             </div>
+            {!isLocked && watch('timeIn') && watch('timeOut') ? (
+              <div className="px-5 pb-2">
+                {correctionCheck.error ? (
+                  <AlertNotification alertType="error" notifMessage={correctionCheck.error} dismissible={false} />
+                ) : (
+                  <AlertNotification
+                    alertType="info"
+                    notifMessage={`Total hours worked: ${formatWorked(correctionCheck.workedMinutes)}${
+                      correctionCheck.crossesMidnight ? ' (time out on the next day)' : ''
+                    }`}
+                    dismissible={false}
+                  />
+                )}
+              </div>
+            ) : null}
           </form>
         </Modal.Body>
         <Modal.Footer>
           <div className="flex justify-end gap-2 px-4">
             <div className="max-w-auto flex gap-2">
-              {rowData?.hasPendingDtrCorrection ||
-              (rowData?.dtr?.timeIn && rowData?.dtr?.lunchOut && rowData?.dtr?.lunchIn && rowData?.dtr?.timeOut) ||
+              {(!isPending && rowData?.hasPendingDtrCorrection) ||
+              (!isPending &&
+                rowData?.dtr?.timeIn &&
+                rowData?.dtr?.lunchOut &&
+                rowData?.dtr?.lunchIn &&
+                rowData?.dtr?.timeOut) ||
               rowData?.dtrCorrection?.status === DtrCorrectionStatus.DISAPPROVED ? (
                 <Button
                   variant={'default'}
@@ -589,16 +641,18 @@ const UpdateTimeLogModal: FunctionComponent<EditDailySchedModalProps> = ({
                     !watch('remarks') ||
                     !watch('timeIn') ||
                     !watch('timeOut') ||
-                    // (!rowData?.dtr?.timeIn && !rowData?.dtr?.timeOut) ||
-                    (watch('timeIn') === removeSeconds(rowData?.dtr?.timeIn) &&
-                      watch('timeOut') === removeSeconds(rowData?.dtr?.timeOut) &&
-                      watch('lunchOut') === removeSeconds(rowData?.dtr?.lunchOut) &&
-                      watch('lunchIn') === removeSeconds(rowData?.dtr?.lunchIn))
+                    !!correctionCheck.error ||
+                    // nothing changed
+                    (watch('timeIn') === defaultDtrValues.timeIn &&
+                      watch('timeOut') === defaultDtrValues.timeOut &&
+                      watch('lunchOut') === defaultDtrValues.lunchOut &&
+                      watch('lunchIn') === defaultDtrValues.lunchIn &&
+                      (!isPending || watch('remarks') === defaultDtrValues.remarks))
                       ? true
                       : false
                   }
                 >
-                  Request Update
+                  {isPending ? 'Save Changes' : 'Request Update'}
                 </Button>
               )}
             </div>
