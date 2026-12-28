@@ -4,7 +4,9 @@ import dayjs from 'dayjs';
 import GscwdLogo from 'apps/employee-monitoring/public/gscwd-logo.png';
 
 export type MonthlyScheduleSheet = {
-  customGroup: { id: string; name: string; description?: string };
+  selectedSchedules: Array<{ scheduleId: string; scheduleName: string }>;
+  customGroups: Array<{ id: string; name: string }>;
+  natures: string[];
   year: number;
   month: number;
   days: Array<{ date: string; day: number; weekday: string }>;
@@ -34,7 +36,8 @@ type Props = { sheet: MonthlyScheduleSheet; preparedBy?: string };
 const PAGE_WIDTH = 936;
 const MARGIN = 24;
 const NO_W = 18;
-const NAME_W = 170;
+const NAME_W = 150;
+const NATURE_W = 26;
 
 const styles = StyleSheet.create({
   page: { paddingVertical: 22, paddingHorizontal: MARGIN, fontFamily: 'Helvetica', fontSize: 7, color: '#111' },
@@ -96,6 +99,8 @@ const colorOf = (code: string | null) => {
   return n >= 0 ? SCHEDULE_COLORS[n % SCHEDULE_COLORS.length] : undefined;
 };
 
+const NATURE_SHORT: Record<string, string> = { permanent: 'P', casual: 'C', 'job order': 'JO' };
+
 const time12 = (t?: string) => (t ? dayjs(`2000-01-01 ${t}`).format('h:mm A') : '');
 
 /** GSCWD letterhead, recreated (logo + agency details) */
@@ -114,21 +119,25 @@ export const GscwdLetterhead = () => (
 
 const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
   const dayCount = sheet.days.length;
-  const dayW = (PAGE_WIDTH - MARGIN * 2 - NO_W - NAME_W) / dayCount;
+  const dayW = (PAGE_WIDTH - MARGIN * 2 - NO_W - NAME_W - NATURE_W) / dayCount;
   const holidayDates = new Set(sheet.holidays.map((h) => h.date));
   const monthLabel = dayjs(`${sheet.year}-${String(sheet.month).padStart(2, '0')}-01`).format('MMMM YYYY');
 
   const dayStyle = (date: string, weekday: string) =>
     holidayDates.has(date) ? styles.holiday : weekday === 'Sat' || weekday === 'Sun' ? styles.weekend : {};
 
+  const filters = [
+    sheet.customGroups.length ? sheet.customGroups.map((g) => g.name).join(', ') : '',
+    sheet.natures.length ? sheet.natures.map((n) => n.replace(/\b\w/g, (c) => c.toUpperCase())).join(', ') : '',
+  ].filter(Boolean);
+  const subtitle = [monthLabel, ...filters].join(' | ');
+
   return (
-    <Document title={`${sheet.customGroup.name} - ${monthLabel} Schedule`}>
+    <Document title={`${monthLabel} Schedule`}>
       <Page size={[612, 936]} orientation="landscape" style={styles.page}>
         <GscwdLetterhead />
         <Text style={styles.title}>MONTHLY WORK SCHEDULE</Text>
-        <Text style={styles.subtitle}>
-          {sheet.customGroup.name} | {monthLabel}
-        </Text>
+        <Text style={styles.subtitle}>{subtitle}</Text>
 
         {/* table header */}
         <View style={[styles.row, { borderTopWidth: 0.5, borderLeftWidth: 0.5, borderColor: '#555' }]} fixed>
@@ -137,6 +146,9 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
           </View>
           <View style={[styles.cell, { width: NAME_W }]}>
             <Text style={styles.th}>Name</Text>
+          </View>
+          <View style={[styles.cell, { width: NATURE_W }]}>
+            <Text style={styles.th}>Status</Text>
           </View>
           {sheet.days.map((d) => (
             <View
@@ -152,7 +164,7 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
         {/* rows */}
         {sheet.employees.length === 0 ? (
           <View style={[styles.cell, { borderLeftWidth: 0.5, paddingVertical: 8 }]}>
-            <Text style={{ textAlign: 'center' }}>No active employees in this group.</Text>
+            <Text style={{ textAlign: 'center' }}>No employees with the selected schedules.</Text>
           </View>
         ) : (
           sheet.employees.map((e, i) => (
@@ -162,6 +174,9 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
               </View>
               <View style={[styles.cell, { width: NAME_W }]}>
                 <Text>{e.fullName}</Text>
+              </View>
+              <View style={[styles.cell, { width: NATURE_W }]}>
+                <Text style={{ textAlign: 'center', fontSize: 6 }}>{NATURE_SHORT[e.natureOfAppointment] ?? ''}</Text>
               </View>
               {e.days.map((c, idx) => (
                 <View
@@ -221,11 +236,10 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
           </View>
           <View style={[styles.legendItem, { flexDirection: 'row', alignItems: 'center' }]}>
             <View style={{ width: 16, height: 8, marginRight: 4, borderWidth: 1, borderColor: '#dc2626' }} />
-            <Text style={{ color: '#b91c1c' }}>
-              S1* - Changed for the employee (not from this group&apos;s scheduling sheet)
-            </Text>
+            <Text style={{ color: '#b91c1c' }}>S1* - Changed for the employee alone (not from a scheduling sheet)</Text>
           </View>
           <Text style={styles.legendItem}>- (dash) - No schedule</Text>
+          <Text style={styles.legendItem}>Status: P - Permanent, C - Casual, JO - Job Order</Text>
           {sheet.holidays.map((h) => (
             <Text key={h.date} style={styles.legendItem}>
               {dayjs(h.date).format('MMM D')} - {h.name} ({h.type} holiday)

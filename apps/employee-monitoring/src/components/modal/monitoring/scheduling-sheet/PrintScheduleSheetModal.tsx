@@ -1,6 +1,6 @@
 import { LoadingSpinner, Modal } from '@gscwd-apps/oneui';
 import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer';
-import { Dispatch, FunctionComponent, SetStateAction, useContext, useState } from 'react';
+import { Dispatch, FunctionComponent, SetStateAction, useContext, useMemo, useState } from 'react';
 import Select from 'react-select';
 import useSWR from 'swr';
 import dayjs from 'dayjs';
@@ -11,40 +11,82 @@ import MonthlyScheduleSheetPdf, {
 import { AuthmiddlewareContext } from 'apps/employee-monitoring/src/pages/_app';
 
 type Props = {
+  /** base of the page the modal is opened from; its schedules are listed first */
+  scheduleBase?: 'Office' | 'Field' | 'Pumping Station';
   modalState: boolean;
   setModalState: Dispatch<SetStateAction<boolean>>;
   closeModalAction: () => void;
 };
 
+type ScheduleOption = { id: string; name: string; scheduleBase?: string; timeIn?: string; timeOut?: string };
 type GroupOption = { id: string; name: string };
+type NatureOption = { label: string; value: string };
 
-/** printable single-month schedule (landscape) of a custom group */
-const PrintScheduleSheetModal: FunctionComponent<Props> = ({ modalState, setModalState, closeModalAction }) => {
+const NATURES: NatureOption[] = [
+  { label: 'Permanent', value: 'permanent' },
+  { label: 'Casual', value: 'casual' },
+  { label: 'Job Order', value: 'job order' },
+];
+const BASES = ['Office', 'Field', 'Pumping Station'];
+const time12 = (t?: string) => (t ? dayjs(`2000-01-01 ${t}`).format('h:mm A') : '');
+
+/** printable single-month schedule (landscape): pick schedules (required), groups and nature of appointment (optional) */
+const PrintScheduleSheetModal: FunctionComponent<Props> = ({
+  scheduleBase,
+  modalState,
+  setModalState,
+  closeModalAction,
+}) => {
   const { userProfile } = useContext(AuthmiddlewareContext);
-  const [group, setGroup] = useState<GroupOption | null>(null);
+  const [schedules, setSchedules] = useState<ScheduleOption[]>([]);
+  const [groups, setGroups] = useState<GroupOption[]>([]);
+  const [natures, setNatures] = useState<NatureOption[]>([]);
   const [month, setMonth] = useState(dayjs().format('YYYY-MM'));
 
+  const { data: swrSchedules, isLoading: schedulesLoading } = useSWR(modalState ? '/schedules' : null, fetcherEMS, {
+    shouldRetryOnError: false,
+    revalidateOnFocus: false,
+  });
   const { data: swrGroups, isLoading: groupsLoading } = useSWR(modalState ? '/custom-groups' : null, fetcherEMS, {
     shouldRetryOnError: false,
     revalidateOnFocus: false,
   });
+
+  // schedules grouped by base, the page's base first
+  const scheduleOptions = useMemo(() => {
+    const all = (swrSchedules?.data ?? []) as ScheduleOption[];
+    const order = scheduleBase ? [scheduleBase, ...BASES.filter((b) => b !== scheduleBase)] : BASES;
+    return order
+      .map((base) => ({ label: base, options: all.filter((s) => s.scheduleBase === base) }))
+      .concat([{ label: 'Other', options: all.filter((s) => !BASES.includes(s.scheduleBase ?? '')) }])
+      .filter((g) => g.options.length > 0);
+  }, [swrSchedules, scheduleBase]);
+
   const [year, monthNo] = month ? month.split('-').map(Number) : [0, 0];
+  const query =
+    schedules.length && year && monthNo
+      ? `/custom-groups/monthly-schedule?year=${year}&month=${monthNo}` +
+        `&schedule_ids=${schedules.map((s) => s.id).join(',')}` +
+        (groups.length ? `&custom_group_ids=${groups.map((g) => g.id).join(',')}` : '') +
+        (natures.length ? `&natures=${encodeURIComponent(natures.map((n) => n.value).join(','))}` : '')
+      : null;
   const {
     data: swrSheet,
     isLoading: sheetLoading,
     error: sheetError,
-  } = useSWR(
-    modalState && group && year && monthNo
-      ? `/custom-groups/${group.id}/monthly-schedule?year=${year}&month=${monthNo}`
-      : null,
-    fetcherEMS,
-    { shouldRetryOnError: false, revalidateOnFocus: false }
-  );
+  } = useSWR(modalState ? query : null, fetcherEMS, { shouldRetryOnError: false, revalidateOnFocus: false });
   const sheet = swrSheet?.data as MonthlyScheduleSheet | undefined;
   const preparedBy = userProfile?.isSuperUser ? '' : userProfile?.fullName;
 
+  const selectProps = {
+    menuPortalTarget: typeof document !== 'undefined' ? document.body : undefined,
+    styles: { menuPortal: (base: object) => ({ ...base, zIndex: 9999 }) },
+  };
+
   const onClose = () => {
-    setGroup(null);
+    setSchedules([]);
+    setGroups([]);
+    setNatures([]);
     closeModalAction();
   };
 
@@ -54,7 +96,9 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({ modalState, setModa
         <div className="flex items-start justify-between px-2">
           <div>
             <h1 className="text-xl font-medium">Print Monthly Schedule</h1>
-            <p className="text-xs text-gray-500">One month of a custom group, landscape (8.5 x 13 in).</p>
+            <p className="text-xs text-gray-500">
+              Everyone (permanent, casual, job order) with the selected schedules in the month. Landscape, 8.5 x 13 in.
+            </p>
           </div>
           <button type="button" className="text-2xl text-gray-500 hover:text-gray-800" onClick={onClose}>
             <i className="bx bx-x" />
@@ -64,25 +108,60 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({ modalState, setModa
 
       <Modal.Body>
         <div className="flex flex-col gap-4 px-2">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_200px_auto] md:items-end">
-            <label className="flex flex-col text-xs text-gray-600">
-              Custom Group
+          <div className="grid grid-cols-1 gap-3 lg:grid-cols-12 lg:items-end">
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-4">
+              <span>
+                Schedules <span className="text-red-500">*</span>
+              </span>
               <div className="mt-1">
                 <Select
-                  inputId="printGroup"
-                  isLoading={groupsLoading}
-                  options={(swrGroups?.data ?? []) as GroupOption[]}
-                  value={group}
+                  inputId="printSchedules"
+                  isMulti
+                  closeMenuOnSelect={false}
+                  isLoading={schedulesLoading}
+                  options={scheduleOptions}
+                  value={schedules}
                   getOptionValue={(o) => o.id}
-                  getOptionLabel={(o) => o.name}
-                  onChange={(o) => setGroup(o as GroupOption)}
-                  placeholder="Select a group..."
-                  menuPortalTarget={typeof document !== 'undefined' ? document.body : undefined}
-                  styles={{ menuPortal: (base) => ({ ...base, zIndex: 9999 }) }}
+                  getOptionLabel={(o) => `${o.name}${o.timeIn ? ` (${time12(o.timeIn)} - ${time12(o.timeOut)})` : ''}`}
+                  onChange={(o) => setSchedules([...(o as ScheduleOption[])])}
+                  placeholder="Select one or more schedules..."
+                  {...selectProps}
                 />
               </div>
             </label>
-            <label className="flex flex-col text-xs text-gray-600">
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-3">
+              Custom Groups (optional)
+              <div className="mt-1">
+                <Select
+                  inputId="printGroups"
+                  isMulti
+                  closeMenuOnSelect={false}
+                  isLoading={groupsLoading}
+                  options={(swrGroups?.data ?? []) as GroupOption[]}
+                  value={groups}
+                  getOptionValue={(o) => o.id}
+                  getOptionLabel={(o) => o.name}
+                  onChange={(o) => setGroups([...(o as GroupOption[])])}
+                  placeholder="All groups"
+                  {...selectProps}
+                />
+              </div>
+            </label>
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-2">
+              Nature of Appointment (optional)
+              <div className="mt-1">
+                <Select
+                  inputId="printNatures"
+                  isMulti
+                  options={NATURES}
+                  value={natures}
+                  onChange={(o) => setNatures([...(o as NatureOption[])])}
+                  placeholder="All"
+                  {...selectProps}
+                />
+              </div>
+            </label>
+            <label className="flex flex-col text-xs text-gray-600 lg:col-span-2">
               Month
               <input
                 type="month"
@@ -91,19 +170,23 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({ modalState, setModa
                 className="mt-1 px-2 py-1.5 text-sm border border-gray-300 rounded"
               />
             </label>
-            {sheet && group ? (
-              <PDFDownloadLink
-                document={<MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />}
-                fileName={`${group.name} - ${dayjs(month + '-01').format('MMMM YYYY')} Schedule.pdf`}
-                className="px-4 py-2 text-sm text-center text-white bg-blue-500 rounded hover:bg-blue-600"
-              >
-                Download PDF
-              </PDFDownloadLink>
-            ) : null}
+            <div className="lg:col-span-1">
+              {sheet && sheet.employees.length > 0 ? (
+                <PDFDownloadLink
+                  document={<MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />}
+                  fileName={`Monthly Schedule - ${dayjs(month + '-01').format('MMMM YYYY')}.pdf`}
+                  className="block px-3 py-2 text-sm text-center text-white bg-blue-500 rounded hover:bg-blue-600"
+                >
+                  Download PDF
+                </PDFDownloadLink>
+              ) : null}
+            </div>
           </div>
 
-          {!group ? (
-            <p className="py-10 text-sm text-center text-gray-400">Select a group and month to preview.</p>
+          {schedules.length === 0 ? (
+            <p className="py-10 text-sm text-center text-gray-400">
+              Select at least one schedule and a month to preview.
+            </p>
           ) : sheetLoading ? (
             <LoadingSpinner size="lg" />
           ) : sheetError ? (
@@ -111,14 +194,21 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({ modalState, setModa
               {sheetError?.response?.data?.message ?? sheetError.message ?? 'Unable to load the schedule.'}
             </p>
           ) : sheet ? (
-            <>
-              <p className="text-xs text-gray-500">
-                {sheet.employees.length} employee(s). Use the print button in the preview toolbar to print.
+            sheet.employees.length === 0 ? (
+              <p className="py-10 text-sm text-center text-gray-400">
+                No employees have the selected schedules in {dayjs(month + '-01').format('MMMM YYYY')} with these
+                filters.
               </p>
-              <PDFViewer width="100%" height={720} showToolbar>
-                <MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />
-              </PDFViewer>
-            </>
+            ) : (
+              <>
+                <p className="text-xs text-gray-500">
+                  {sheet.employees.length} employee(s). Use the print button in the preview toolbar to print.
+                </p>
+                <PDFViewer width="100%" height={720} showToolbar>
+                  <MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />
+                </PDFViewer>
+              </>
+            )
           ) : null}
         </div>
       </Modal.Body>

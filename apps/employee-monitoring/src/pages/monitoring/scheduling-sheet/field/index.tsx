@@ -273,6 +273,7 @@ export default function Index() {
         />
 
         <PrintScheduleSheetModal
+          scheduleBase="Field"
           modalState={printModalIsOpen}
           setModalState={setPrintModalIsOpen}
           closeModalAction={() => setPrintModalIsOpen(false)}
