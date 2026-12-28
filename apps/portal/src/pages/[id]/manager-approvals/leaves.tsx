@@ -150,24 +150,21 @@ export default function LeaveApprovals({ employeeDetails }: InferGetServerSidePr
 
   // Rendering of leave dates in row
   const renderRowLeaveDates = (leaveDates: Array<string>) => {
-    if (leaveDates) {
-      if (leaveDates.length > 3) {
-        return (
-          <span className="bg-gray-300 text-gray-700 text-sm font-mono px-1 py-0.5 ml-1 rounded text-center">
-            {leaveDates[0]} to {leaveDates.slice(-1)}
+    if (!leaveDates || leaveDates.length === 0) return null;
+    // first date only, the rest as a count (several date chips overflowed the mobile cards)
+    const more = leaveDates.length - 1;
+    return (
+      <span className="inline-flex flex-wrap items-center gap-1">
+        <span className="bg-gray-300 text-gray-700 text-sm font-mono px-1 py-0.5 rounded whitespace-nowrap">
+          {leaveDates[0]}
+        </span>
+        {more > 0 ? (
+          <span className="text-xs text-gray-500 whitespace-nowrap" title={leaveDates.slice(1).join(', ')}>
+            ... {more} more leave date{more === 1 ? '' : 's'}
           </span>
-        );
-      } else {
-        return leaveDates.map((leaveDate: string, index: number) => (
-          <span
-            className="bg-gray-300 text-gray-700 text-sm font-mono px-1 py-0.5 ml-1 rounded text-center whitespace-nowrap"
-            key={index}
-          >
-            {leaveDate}
-          </span>
-        ));
-      }
-    }
+        ) : null}
+      </span>
+    );
   };
 
   // Render row actions in the table component
