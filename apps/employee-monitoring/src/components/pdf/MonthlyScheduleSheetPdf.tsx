@@ -9,6 +9,7 @@ export type MonthlyScheduleSheet = {
   natures: string[];
   year: number;
   month: number;
+  period?: 'whole' | 'first' | 'second';
   days: Array<{ date: string; day: number; weekday: string }>;
   holidays: Array<{ date: string; name: string; type: string }>;
   schedules: Array<{
@@ -61,6 +62,7 @@ const styles = StyleSheet.create({
   },
   th: { fontFamily: 'Helvetica-Bold', textAlign: 'center', fontSize: 6.5 },
   dayCell: { textAlign: 'center', fontSize: 6.5 },
+  dayTime: { textAlign: 'center', fontSize: 4.6, color: '#333', marginTop: 0.5 },
   weekend: { backgroundColor: '#eef2f7' },
   holiday: { backgroundColor: '#fde68a' },
   rest: { backgroundColor: '#e5e7eb', color: '#555' },
@@ -101,6 +103,13 @@ const colorOf = (code: string | null) => {
 
 const NATURE_SHORT: Record<string, string> = { permanent: 'P', casual: 'C', 'job order': 'JO' };
 
+/** compact time for the narrow whole-month cells: 7a, 7:30a, 4p */
+const timeShort = (t?: string) => {
+  if (!t) return '';
+  const d = dayjs(`2000-01-01 ${t}`);
+  return d.format(d.minute() ? 'h:mma' : 'ha').slice(0, -1);
+};
+
 const time12 = (t?: string) => (t ? dayjs(`2000-01-01 ${t}`).format('h:mm A') : '');
 
 /** GSCWD letterhead, recreated (logo + agency details) */
@@ -121,7 +130,22 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
   const dayCount = sheet.days.length;
   const dayW = (PAGE_WIDTH - MARGIN * 2 - NO_W - NAME_W - NATURE_W) / dayCount;
   const holidayDates = new Set(sheet.holidays.map((h) => h.date));
-  const monthLabel = dayjs(`${sheet.year}-${String(sheet.month).padStart(2, '0')}-01`).format('MMMM YYYY');
+  const monthStart = dayjs(`${sheet.year}-${String(sheet.month).padStart(2, '0')}-01`);
+  const monthLabel =
+    sheet.period === 'first'
+      ? `${monthStart.format('MMMM 1-15, YYYY')}`
+      : sheet.period === 'second'
+      ? `${monthStart.format('MMMM')} 16-${monthStart.daysInMonth()}, ${sheet.year}`
+      : monthStart.format('MMMM YYYY');
+  // schedule time shown in each cell: full on a half month (wide cells), compact on a whole month
+  const isHalf = sheet.period === 'first' || sheet.period === 'second';
+  const timeByCode = new Map(
+    sheet.schedules.map((sc) => [
+      sc.code,
+      isHalf ? `${time12(sc.timeIn).replace(' ', '')}-${time12(sc.timeOut).replace(' ', '')}` : `${timeShort(sc.timeIn)}-${timeShort(sc.timeOut)}`,
+    ])
+  );
+  const timeOf = (code: string | null) => (code ? timeByCode.get(code) ?? '' : '');
 
   const dayStyle = (date: string, weekday: string) =>
     holidayDates.has(date) ? styles.holiday : weekday === 'Sat' || weekday === 'Sun' ? styles.weekend : {};
@@ -195,6 +219,13 @@ const MonthlyScheduleSheetPdf = ({ sheet, preparedBy }: Props) => {
                   <Text style={[styles.dayCell, c.isChanged ? { fontFamily: 'Helvetica-Bold', color: '#b91c1c' } : {}]}>
                     {(c.code ?? '-') + (c.isChanged ? '*' : '')}
                   </Text>
+                  {timeOf(c.code) ? (
+                    <Text
+                      style={[styles.dayTime, isHalf ? { fontSize: 5.2 } : {}, c.isChanged ? { color: '#b91c1c' } : {}]}
+                    >
+                      {timeOf(c.code)}
+                    </Text>
+                  ) : null}
                 </View>
               ))}
             </View>
