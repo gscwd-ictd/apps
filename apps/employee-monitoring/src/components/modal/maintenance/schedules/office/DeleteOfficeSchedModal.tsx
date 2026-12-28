@@ -22,12 +22,7 @@ const DeleteOfficeSchedModal: FunctionComponent<DeleteModalProps> = ({
 }) => {
   const { handleSubmit } = useForm<Schedule>();
 
-  const {
-    IsLoading,
-    DeleteSchedule,
-    DeleteScheduleFail,
-    DeleteScheduleSuccess,
-  } = useScheduleStore((state) => ({
+  const { IsLoading, DeleteSchedule, DeleteScheduleFail, DeleteScheduleSuccess } = useScheduleStore((state) => ({
     IsLoading: state.loading.loadingSchedule,
     DeleteResponse: state.schedule.deleteResponse,
     DeleteSchedule: state.deleteSchedule,
@@ -66,11 +61,11 @@ const DeleteOfficeSchedModal: FunctionComponent<DeleteModalProps> = ({
           <form onSubmit={handleSubmit(onSubmit)} id="deleteoffschedmodal">
             <div className="w-full">
               <div className="flex flex-col w-full gap-5">
-                <span className="px-2 mt-5 text-xl font-medium text-center text-gray-600">
-                  Delete schedule
-                </span>
-                <span className="px-2 text-lg text-center text-gray-400">
-                  "{rowData.name}"
+                <span className="px-2 mt-5 text-xl font-medium text-center text-gray-600">Delete schedule</span>
+                <span className="px-2 text-lg text-center text-gray-400">"{rowData.name}"</span>
+                <span className="px-2 mt-2 text-sm text-center text-gray-500">
+                  It stays on past DTRs and scheduling sheets and is hidden from the schedule lists. You can restore it
+                  with &quot;Show deleted&quot;.
                 </span>
               </div>
             </div>

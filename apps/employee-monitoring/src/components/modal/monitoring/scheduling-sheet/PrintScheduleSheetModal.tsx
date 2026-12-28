@@ -1,5 +1,5 @@
 import { LoadingSpinner, Modal } from '@gscwd-apps/oneui';
-import { PDFDownloadLink, PDFViewer } from '@react-pdf/renderer';
+import { pdf, PDFViewer } from '@react-pdf/renderer';
 import { Dispatch, FunctionComponent, SetStateAction, useContext, useMemo, useState } from 'react';
 import Select from 'react-select';
 import useSWR from 'swr';
@@ -64,13 +64,22 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
   }, [swrSchedules, scheduleBase]);
 
   const [year, monthNo] = month ? month.split('-').map(Number) : [0, 0];
-  const query =
+  const draftQuery =
     schedules.length && year && monthNo
       ? `/custom-groups/monthly-schedule?year=${year}&month=${monthNo}&period=${period}` +
         `&schedule_ids=${schedules.map((s) => s.id).join(',')}` +
         (groups.length ? `&custom_group_ids=${groups.map((g) => g.id).join(',')}` : '') +
         (natures.length ? `&natures=${encodeURIComponent(natures.map((n) => n.value).join(','))}` : '')
       : null;
+  // the report is built only on Generate (building the PDF on every filter change made the page lag)
+  const [query, setQuery] = useState<string | null>(null);
+  const [applied, setApplied] = useState<{ month: string; period: string } | null>(null);
+  const isStale = !!query && draftQuery !== query;
+  const generate = () => {
+    setQuery(draftQuery);
+    setApplied({ month, period });
+  };
+  const [downloading, setDownloading] = useState(false);
   const {
     data: swrSheet,
     isLoading: sheetLoading,
@@ -78,6 +87,11 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
   } = useSWR(modalState ? query : null, fetcherEMS, { shouldRetryOnError: false, revalidateOnFocus: false });
   const sheet = swrSheet?.data as MonthlyScheduleSheet | undefined;
   const preparedBy = userProfile?.isSuperUser ? '' : userProfile?.fullName;
+  // same element while the data is unchanged: changing a filter does not rebuild the preview
+  const pdfDocument = useMemo(
+    () => (sheet ? <MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} /> : null),
+    [sheet, preparedBy]
+  );
 
   const selectProps = {
     menuPortalTarget: typeof document !== 'undefined' ? document.body : undefined,
@@ -88,6 +102,8 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
     setSchedules([]);
     setGroups([]);
     setNatures([]);
+    setQuery(null);
+    setApplied(null);
     closeModalAction();
   };
 
@@ -183,24 +199,25 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
                 <option value="whole">Whole month</option>
               </select>
             </label>
-            <div className="lg:col-span-1">
-              {sheet && sheet.employees.length > 0 ? (
-                <PDFDownloadLink
-                  document={<MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />}
-                  fileName={`Monthly Schedule - ${dayjs(month + '-01').format('MMMM YYYY')}${
-                    period === 'first' ? ' (1-15)' : period === 'second' ? ' (16-end)' : ''
-                  }.pdf`}
-                  className="block px-3 py-2 text-sm text-center text-white bg-blue-500 rounded hover:bg-blue-600"
-                >
-                  Download PDF
-                </PDFDownloadLink>
-              ) : null}
+            <div className="flex gap-2 lg:col-span-1">
+              <button
+                type="button"
+                disabled={!draftQuery || sheetLoading || (!!query && !isStale)}
+                onClick={generate}
+                className="w-full px-3 py-2 text-sm text-white bg-blue-500 rounded hover:bg-blue-600 disabled:bg-gray-300 disabled:cursor-not-allowed"
+              >
+                {sheetLoading ? 'Generating...' : 'Generate'}
+              </button>
             </div>
           </div>
 
-          {schedules.length === 0 ? (
+          {isStale ? (
+            <p className="text-xs text-amber-600">Filters changed. Click Generate to update the report.</p>
+          ) : null}
+
+          {!query ? (
             <p className="py-10 text-sm text-center text-gray-400">
-              Select at least one schedule and a month to preview.
+              Select at least one schedule, then click Generate.
             </p>
           ) : sheetLoading ? (
             <LoadingSpinner size="lg" />
@@ -211,16 +228,44 @@ const PrintScheduleSheetModal: FunctionComponent<Props> = ({
           ) : sheet ? (
             sheet.employees.length === 0 ? (
               <p className="py-10 text-sm text-center text-gray-400">
-                No employees have the selected schedules in {dayjs(month + '-01').format('MMMM YYYY')} with these
-                filters.
+                No employees have the selected schedules in{' '}
+                {dayjs((applied?.month ?? month) + '-01').format('MMMM YYYY')} with these filters.
               </p>
             ) : (
               <>
-                <p className="text-xs text-gray-500">
-                  {sheet.employees.length} employee(s). Use the print button in the preview toolbar to print.
-                </p>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-gray-500">
+                    {sheet.employees.length} employee(s). Use the print button in the preview toolbar to print.
+                  </p>
+                  <button
+                    type="button"
+                    disabled={downloading}
+                    onClick={async () => {
+                      // built only when clicked (a download link rebuilds the PDF on every render)
+                      setDownloading(true);
+                      try {
+                        const blob = await pdf(pdfDocument).toBlob();
+                        const url = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = url;
+                        link.download = `Monthly Schedule - ${dayjs((applied?.month ?? month) + '-01').format(
+                          'MMMM YYYY'
+                        )}${
+                          applied?.period === 'first' ? ' (1-15)' : applied?.period === 'second' ? ' (16-end)' : ''
+                        }.pdf`;
+                        link.click();
+                        URL.revokeObjectURL(url);
+                      } finally {
+                        setDownloading(false);
+                      }
+                    }}
+                    className="px-3 py-1.5 text-sm text-white bg-emerald-600 rounded hover:bg-emerald-700 disabled:bg-gray-300"
+                  >
+                    {downloading ? 'Preparing...' : 'Download PDF'}
+                  </button>
+                </div>
                 <PDFViewer width="100%" height={720} showToolbar>
-                  <MonthlyScheduleSheetPdf sheet={sheet} preparedBy={preparedBy} />
+                  {pdfDocument}
                 </PDFViewer>
               </>
             )
