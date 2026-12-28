@@ -14,6 +14,8 @@ type ScheduleWithoutLunch = {
 };
 
 export type Schedule = {
+  /** set when the schedule was deleted (soft delete) */
+  deletedAt?: string | null;
   id?: string;
   name: string;
   timeIn: string;
