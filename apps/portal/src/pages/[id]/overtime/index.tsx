@@ -183,7 +183,15 @@ export default function Overtime({ employeeDetails }: InferGetServerSidePropsTyp
     isLoading: swrEmployeeListIsLoading,
     error: swrEmployeeListError,
     mutate: mutateEmployeeList,
-  } = useSWR(employeeDetails.employmentDetails.userId ? employeeListUrl : null, fetchWithToken, {});
+  } = useSWR(
+    // the picker is only for applying: removed / reassigned supervisors cannot apply (the API answers 403)
+    employeeDetails.employmentDetails.userId &&
+      (!employeeDetails.employmentDetails.overtimeImmediateSupervisorId || supervisorStatus?.canApply === true)
+      ? employeeListUrl
+      : null,
+    fetchWithToken,
+    {}
+  );
 
   // Initial zustand state update
   useEffect(() => {
@@ -211,7 +219,14 @@ export default function Overtime({ employeeDetails }: InferGetServerSidePropsTyp
     isLoading: swrNightDiffEmployeeListIsLoading,
     error: swrNightDiffEmployeeListError,
     mutate: mutateNightDiffEmployeeList,
-  } = useSWR(employeeDetails.employmentDetails.userId ? nightDifferentialemployeeListUrl : null, fetchWithToken, {});
+  } = useSWR(
+    employeeDetails.employmentDetails.userId &&
+      (!employeeDetails.employmentDetails.overtimeImmediateSupervisorId || supervisorStatus?.canApply === true)
+      ? nightDifferentialemployeeListUrl
+      : null,
+    fetchWithToken,
+    {}
+  );
 
   // Initial zustand state update
   useEffect(() => {
