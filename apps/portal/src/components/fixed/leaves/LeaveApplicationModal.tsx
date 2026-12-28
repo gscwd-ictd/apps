@@ -91,7 +91,6 @@ const leaveCommutation: Array<SelectOption> = [
   },
 ];
 
-
 /**
  * Forced Leave and Wellness Leave credits are forfeited 1 week after November 30 (the week is for
  * pending approvals), so new applications are closed after November 30.
@@ -500,7 +499,32 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
     }
   }, [applyLeaveModalIsOpen]);
 
+  // separated employees: permanent / casual may file Terminal Leave only (job order: no leave)
+  const { data: separationStatus } = useSWR<{
+    separated: boolean;
+    effectivityDate: string | null;
+    reason: string | null;
+    natureOfAppointment: string | null;
+    canFileTerminalLeave: boolean;
+    terminalLeave: { status: string; dateOfFiling: string } | null;
+  }>(
+    employeeDetails?.employmentDetails?.userId
+      ? `${process.env.NEXT_PUBLIC_EMPLOYEE_MONITORING_URL}/v1/leave-application/separation/${employeeDetails.employmentDetails.userId}`
+      : null,
+    fetchWithToken,
+    { revalidateOnFocus: false }
+  );
+  const isSeparated = separationStatus?.separated === true;
+
   useEffect(() => {
+    if (swrLeaveTypes && isSeparated) {
+      setAllowedLeaveBenefits(
+        separationStatus?.canFileTerminalLeave
+          ? swrLeaveTypes.filter((leave) => leave.leaveName === LeaveName.TERMINAL)
+          : []
+      );
+      return;
+    }
     if (swrLeaveTypes && employeeDetails.profile.sex === 'Male') {
       setAllowedLeaveBenefits(
         swrLeaveTypes?.filter(
@@ -513,7 +537,7 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
     } else {
       setAllowedLeaveBenefits(swrLeaveTypes?.filter((leave) => leave.leaveName != LeaveName.PATERNITY));
     }
-  }, [swrLeaveTypes]);
+  }, [swrLeaveTypes, isSeparated, separationStatus?.canFileTerminalLeave]);
 
   const onSubmit: SubmitHandler<LeaveApplicationForm> = (data: LeaveApplicationForm) => {
     let dataToSend;
@@ -1038,6 +1062,19 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
           </h3>
         </Modal.Header>
         <Modal.Body>
+          {isSeparated ? (
+            <AlertNotification
+              alertType={separationStatus?.canFileTerminalLeave ? 'warning' : 'info'}
+              notifMessage={
+                separationStatus?.canFileTerminalLeave
+                  ? `You are separated from the service (${separationStatus.reason} effective ${separationStatus.effectivityDate}). You can file your Terminal Leave only. After you file it, your Employee Portal login changes to the inactive account.`
+                  : separationStatus?.terminalLeave
+                  ? `You are separated from the service. Your Terminal Leave was filed on ${separationStatus.terminalLeave.dateOfFiling} (${separationStatus.terminalLeave.status}).`
+                  : `You are separated from the service (effective ${separationStatus?.effectivityDate}). No leave can be filed.`
+              }
+              dismissible={false}
+            />
+          ) : null}
           {/* Notifications */}
           {loadingResponse ? (
             <AlertNotification
