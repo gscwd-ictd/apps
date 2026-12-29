@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { DebouncedInput } from './DebounceInput';
 import { Column, Table } from '@tanstack/react-table';
 
@@ -15,10 +15,20 @@ export const ColumnFilter = ({
 
   const columnFilterValue = column.getFilterValue();
 
-  const sortedUniqueValues = useMemo(
-    () => (typeof firstValue === 'number' ? [] : Array.from(column.getFacetedUniqueValues().keys()).sort()),
-    [column.getFacetedUniqueValues()]
-  );
+  // suggestions are built only while the input is focused and capped: a datalist with thousands of options
+  // (e.g. one per leave application) froze typing after a while
+  const [focused, setFocused] = useState(false);
+  const facetedValues = column.getFacetedUniqueValues();
+  const sortedUniqueValues = useMemo(() => {
+    if (!focused || typeof firstValue === 'number') return [];
+    const typed = String(columnFilterValue ?? '').toLowerCase();
+    return Array.from(facetedValues.keys())
+      .filter((v) => v !== null && v !== undefined && typeof v !== 'object')
+      .map((v) => String(v))
+      .filter((v) => !typed || v.toLowerCase().includes(typed))
+      .sort()
+      .slice(0, 50);
+  }, [focused, facetedValues, columnFilterValue, firstValue]);
 
   return typeof firstValue === 'number' ? (
     <div>
@@ -47,7 +57,7 @@ export const ColumnFilter = ({
   ) : (
     <>
       <datalist id={column.id + 'list'} className="capitalize">
-        {sortedUniqueValues.slice(0, 5000).map((value: any) => (
+        {sortedUniqueValues.map((value: string) => (
           <option value={value} key={value} />
         ))}
       </datalist>
@@ -56,7 +66,9 @@ export const ColumnFilter = ({
         type="text"
         value={(columnFilterValue ?? '') as string}
         onChange={(value) => column.setFilterValue(value)}
-        placeholder={`${placeholder}... (${column.getFacetedUniqueValues().size})`}
+        placeholder={`${placeholder}... (${facetedValues.size})`}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
         className="px-4 py-2 text-xs font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus-visible:outline-none w-60 column-filter-input"
         list={column.id + 'list'}
       />

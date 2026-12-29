@@ -1,3 +1,4 @@
+import { smartTextFilter } from '../../DataTable/hooks/use-data-table';
 /* eslint-disable @nx/enforce-module-boundaries */
 import {
   SortingState,
@@ -92,6 +93,7 @@ export const useDataTable = <T>(options: DataTableOptions<T>, type: ApprovalType
     filterFns: {
       fuzzy: fuzzyFilter,
       arrIncludesSomeCstm: arrIncludesSomeCstmFilter,
+      smartText: smartTextFilter,
     },
     initialState: {
       pagination: {

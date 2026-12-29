@@ -23,6 +23,7 @@ declare module '@tanstack/table-core' {
   interface FilterFns {
     fuzzy: FilterFn<unknown>;
     arrIncludesSomeCstm: FilterFn<unknown>;
+    smartText: FilterFn<unknown>;
   }
 
   interface FilterMeta {
@@ -62,6 +63,28 @@ const arrIncludesSomeCstmFilter: FilterFn<any> = (row, columnId: string, filterV
   return filterValue.some((val) => val === row.getValue<unknown>(columnId));
 };
 
+/**
+ * Default column filter: text contains (case-insensitive) on strings, numbers, dates and arrays (e.g. leave dates);
+ * a [min, max] filter value keeps the number range filter.
+ */
+export const smartTextFilter: FilterFn<any> = (row, columnId, filterValue) => {
+  const value = row.getValue<unknown>(columnId);
+  if (Array.isArray(filterValue)) {
+    const [min, max] = filterValue as [number | string | undefined, number | string | undefined];
+    const n = Number(value);
+    if (min !== undefined && min !== '' && n < Number(min)) return false;
+    if (max !== undefined && max !== '' && n > Number(max)) return false;
+    return true;
+  }
+  const search = String(filterValue ?? '')
+    .trim()
+    .toLowerCase();
+  if (!search) return true;
+  const text = Array.isArray(value) ? value.join(' ') : value === null || value === undefined ? '' : String(value);
+  return text.toLowerCase().includes(search);
+};
+smartTextFilter.autoRemove = (val) => val === undefined || val === null || val === '';
+
 export const useDataTable = <T>(options: DataTableOptions<T>) => {
   const { columns, data, enableRowSelection, columnVisibility } = options;
 
@@ -84,7 +107,9 @@ export const useDataTable = <T>(options: DataTableOptions<T>) => {
     filterFns: {
       fuzzy: fuzzyFilter,
       arrIncludesSomeCstm: arrIncludesSomeCstmFilter,
+      smartText: smartTextFilter,
     },
+    defaultColumn: { filterFn: 'smartText' },
     initialState: {
       pagination: {
         pageSize: 15,
