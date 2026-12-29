@@ -81,7 +81,7 @@ const Index = () => {
     error: swrError,
     isLoading: swrIsLoading,
     mutate: mutateLeaveApplications,
-  } = useSWR(isEmpty(watchMonthYear) ? `/leave/hrmo/` : `/leave/hrmo/${watchMonthYear}`, fetcherEMS, {
+  } = useSWR(isEmpty(watchMonthYear) ? `/leave/hrmo/recent` : `/leave/hrmo/${watchMonthYear}`, fetcherEMS, {
     shouldRetryOnError: true,
     revalidateOnFocus: false,
   });
@@ -303,6 +303,11 @@ const Index = () => {
                   type="month"
                   controller={{ ...register('monthYear') }}
                 />
+                <p className="mt-1 text-xs text-gray-500">
+                  {isEmpty(watchMonthYear)
+                    ? 'Showing leaves filed in the last 60 days and all still waiting for an action. Pick a month for older leaves.'
+                    : 'Showing leaves filed in the selected month. Clear the month to go back to recent leaves.'}
+                </p>
               </form>
 
               <DataTable model={table} showGlobalFilter={false} showColumnFilter={true} paginate={true} />
