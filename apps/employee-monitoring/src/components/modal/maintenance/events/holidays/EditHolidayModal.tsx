@@ -89,7 +89,9 @@ const EditHolidayModal: FunctionComponent<EditModalProps> = ({
   };
 
   const handlePatchResult = async (data: Holiday) => {
-    const { error, result } = await putEmpMonitoring('/holidays', data);
+    // only the holiday fields (the list also carries display-only fields such as holidayDateIso)
+    const { id, name, holidayDate, type } = data;
+    const { error, result } = await putEmpMonitoring('/holidays', { id, name, holidayDate, type });
 
     if (error) {
       UpdateHolidayFail(result);
@@ -108,8 +110,11 @@ const EditHolidayModal: FunctionComponent<EditModalProps> = ({
 
       // traverse to each object and setValue
       keys.forEach((key: HolidayKeys) => {
+        if (key === ('holidayDateIso' as HolidayKeys)) return;
         if (key === 'holidayDate') {
-          setValue('holidayDate', ConvertFullMonthNameToDigit(rowData[key]), {
+          // the list's YYYY-MM-DD date when present (parsing "April 02, 2027" could land on the day before)
+          const iso = (rowData as Holiday & { holidayDateIso?: string }).holidayDateIso;
+          setValue('holidayDate', iso ?? ConvertFullMonthNameToDigit(rowData[key]), {
             shouldValidate: true,
             shouldDirty: true,
           });
