@@ -24,7 +24,7 @@ const STATUSES = [
 
 /** Monitoring > Time Log Corrections: every TLC request filed by employees (view only). */
 export default function Index() {
-  const [dateFrom, setDateFrom] = useState<string>(dayjs().startOf('month').format('YYYY-MM-DD'));
+  const [dateFrom, setDateFrom] = useState<string>(dayjs().subtract(30, 'day').format('YYYY-MM-DD'));
   const [dateTo, setDateTo] = useState<string>(dayjs().format('YYYY-MM-DD'));
   const [status, setStatus] = useState<string>('');
   const [viewModalIsOpen, setViewModalIsOpen] = useState<boolean>(false);

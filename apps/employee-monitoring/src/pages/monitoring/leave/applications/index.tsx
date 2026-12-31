@@ -289,25 +289,25 @@ const Index = () => {
           ) : (
             <div className="flex flex-row flex-wrap justify-between">
               <form
-                className="flex flex-col order-2 gap-1"
+                className="flex flex-col items-start order-2 w-full gap-1 mb-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (dateFrom && dateTo && !rangeError) setAppliedRange({ from: dateFrom, to: dateTo });
                 }}
               >
-                <span className="text-sm text-gray-700">Date of Filing</span>
+                <span className="text-sm text-gray-700">Date of Filing:</span>
                 <div className="flex flex-wrap items-end gap-2">
-                  <label className="flex flex-col text-xs text-gray-500">
+                  <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">
                     From
                     <input
                       type="date"
                       max={dateTo || today}
                       value={dateFrom}
                       onChange={(e) => setDateFrom(e.target.value)}
-                      className="px-2 py-1.5 text-sm border border-gray-300 rounded"
+                      className="px-4 py-2 text-xs font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus-visible:outline-none w-44"
                     />
                   </label>
-                  <label className="flex flex-col text-xs text-gray-500">
+                  <label className="flex flex-col gap-1 text-xs font-medium text-gray-500">
                     To
                     <input
                       type="date"
@@ -315,13 +315,13 @@ const Index = () => {
                       max={today}
                       value={dateTo}
                       onChange={(e) => setDateTo(e.target.value)}
-                      className="px-2 py-1.5 text-sm border border-gray-300 rounded"
+                      className="px-4 py-2 text-xs font-medium text-gray-500 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus-visible:outline-none w-44"
                     />
                   </label>
                   <button
                     type="submit"
                     disabled={!dateFrom || !dateTo || !!rangeError}
-                    className="px-3 py-1.5 text-sm text-white bg-blue-500 rounded hover:bg-blue-600 disabled:bg-gray-300"
+                    className="px-4 py-2 text-xs font-medium text-white bg-blue-500 rounded-md hover:bg-blue-600 disabled:bg-gray-300"
                   >
                     Search
                   </button>
@@ -333,7 +333,7 @@ const Index = () => {
                         setDateTo('');
                         setAppliedRange(null);
                       }}
-                      className="px-3 py-1.5 text-sm text-gray-700 bg-gray-200 rounded hover:bg-gray-300"
+                      className="px-4 py-2 text-xs font-medium text-gray-700 bg-gray-200 rounded-md hover:bg-gray-300"
                     >
                       Clear
                     </button>
