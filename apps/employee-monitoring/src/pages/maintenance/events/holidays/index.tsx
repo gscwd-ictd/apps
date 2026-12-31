@@ -1,6 +1,6 @@
 /* eslint-disable @nx/enforce-module-boundaries */
 /* eslint-disable react-hooks/exhaustive-deps */
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import fetcherEMS from '../../../../../src/utils/fetcher/FetcherEMS';
 import { isEmpty } from 'lodash';
 import useSWR from 'swr';
@@ -153,10 +153,16 @@ const Index = () => {
     EmptyResponse: state.emptyResponse,
   }));
 
+  // sorted once per list: a new array on every render made the table re-render endlessly (buttons stopped responding)
+  const sortedHolidays = useMemo(
+    () => [...(Holidays ?? [])].sort((a, b) => new Date(a.holidayDate).getTime() - new Date(b.holidayDate).getTime()),
+    [Holidays]
+  );
+
   // React Table initialization
   const { table } = useDataTable({
     columns: columns,
-    data: [...(Holidays ?? [])].sort((a, b) => new Date(a.holidayDate).getTime() - new Date(b.holidayDate).getTime()),
+    data: sortedHolidays,
     columnVisibility: { id: false },
   });
 
