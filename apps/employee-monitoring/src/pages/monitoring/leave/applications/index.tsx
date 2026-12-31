@@ -17,15 +17,6 @@ import UseRenderLeaveStatus from 'apps/employee-monitoring/src/utils/functions/R
 import UseRenderLeaveType from 'apps/employee-monitoring/src/utils/functions/RenderLeaveType';
 import { LeaveStatus } from 'libs/utils/src/lib/enums/leave.enum';
 import ViewLeavePdfModal from 'apps/employee-monitoring/src/components/modal/monitoring/leave-applications/ViewLeavePdfModal';
-import { LabelInput } from 'apps/employee-monitoring/src/components/inputs/LabelInput';
-
-import * as yup from 'yup';
-import { useForm } from 'react-hook-form';
-import { yupResolver } from '@hookform/resolvers/yup';
-
-type Filter = {
-  monthYear: string;
-};
 
 const Index = () => {
   // Current row data in the table that has been clicked
@@ -60,20 +51,17 @@ const Index = () => {
     setLeaveConfirmAction: state.setLeaveConfirmAction,
   }));
 
-  const yupSchema = yup.object().shape({
-    monthYear: yup.date().max(new Date(), 'Must not be greater than current date').nullable(),
-  });
-
-  // React hook form
-  const { register, watch } = useForm<Filter>({
-    mode: 'onChange',
-    defaultValues: {
-      // monthYear: ConvertToYearMonth(dayjs().toString()),
-      monthYear: '',
-    },
-    resolver: yupResolver(yupSchema),
-  });
-  const watchMonthYear = watch('monthYear');
+  // date of filing range; empty = last 60 days + leaves still waiting for an action
+  const today = dayjs().format('YYYY-MM-DD');
+  const [dateFrom, setDateFrom] = useState('');
+  const [dateTo, setDateTo] = useState('');
+  const [appliedRange, setAppliedRange] = useState<{ from: string; to: string } | null>(null);
+  const rangeError =
+    dateFrom && dateTo && dateFrom > dateTo
+      ? 'Date from must be on or before date to.'
+      : dateFrom && dateTo && dayjs(dateTo).diff(dayjs(dateFrom), 'day') > 366
+      ? 'Please select at most one year.'
+      : '';
 
   // fetch data for list of leave applications
   const {
@@ -81,10 +69,14 @@ const Index = () => {
     error: swrError,
     isLoading: swrIsLoading,
     mutate: mutateLeaveApplications,
-  } = useSWR(isEmpty(watchMonthYear) ? `/leave/hrmo/` : `/leave/hrmo/${watchMonthYear}`, fetcherEMS, {
-    shouldRetryOnError: true,
-    revalidateOnFocus: false,
-  });
+  } = useSWR(
+    appliedRange ? `/leave/hrmo/range?date_from=${appliedRange.from}&date_to=${appliedRange.to}` : `/leave/hrmo/recent`,
+    fetcherEMS,
+    {
+      shouldRetryOnError: true,
+      revalidateOnFocus: false,
+    }
+  );
 
   // View modal function
   const [viewModalIsOpen, setViewModalIsOpen] = useState<boolean>(false);
@@ -296,13 +288,65 @@ const Index = () => {
             <LoadingSpinner size="lg" />
           ) : (
             <div className="flex flex-row flex-wrap justify-between">
-              <form className="order-2">
-                <LabelInput
-                  label={'Month/Year'}
-                  id="monthYear"
-                  type="month"
-                  controller={{ ...register('monthYear') }}
-                />
+              <form
+                className="flex flex-col order-2 gap-1"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (dateFrom && dateTo && !rangeError) setAppliedRange({ from: dateFrom, to: dateTo });
+                }}
+              >
+                <span className="text-sm text-gray-700">Date of Filing</span>
+                <div className="flex flex-wrap items-end gap-2">
+                  <label className="flex flex-col text-xs text-gray-500">
+                    From
+                    <input
+                      type="date"
+                      max={dateTo || today}
+                      value={dateFrom}
+                      onChange={(e) => setDateFrom(e.target.value)}
+                      className="px-2 py-1.5 text-sm border border-gray-300 rounded"
+                    />
+                  </label>
+                  <label className="flex flex-col text-xs text-gray-500">
+                    To
+                    <input
+                      type="date"
+                      min={dateFrom || undefined}
+                      max={today}
+                      value={dateTo}
+                      onChange={(e) => setDateTo(e.target.value)}
+                      className="px-2 py-1.5 text-sm border border-gray-300 rounded"
+                    />
+                  </label>
+                  <button
+                    type="submit"
+                    disabled={!dateFrom || !dateTo || !!rangeError}
+                    className="px-3 py-1.5 text-sm text-white bg-blue-500 rounded hover:bg-blue-600 disabled:bg-gray-300"
+                  >
+                    Search
+                  </button>
+                  {appliedRange ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setDateFrom('');
+                        setDateTo('');
+                        setAppliedRange(null);
+                      }}
+                      className="px-3 py-1.5 text-sm text-gray-700 bg-gray-200 rounded hover:bg-gray-300"
+                    >
+                      Clear
+                    </button>
+                  ) : null}
+                </div>
+                {rangeError ? <p className="text-xs text-red-500">{rangeError}</p> : null}
+                <p className="text-xs text-gray-500">
+                  {appliedRange
+                    ? `Showing leaves filed from ${dayjs(appliedRange.from).format('MMM DD, YYYY')} to ${dayjs(
+                        appliedRange.to
+                      ).format('MMM DD, YYYY')}.`
+                    : 'Showing leaves filed in the last 60 days and all still waiting for an action. Pick a date range for others.'}
+                </p>
               </form>
 
               <DataTable model={table} showGlobalFilter={false} showColumnFilter={true} paginate={true} />

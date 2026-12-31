@@ -116,6 +116,73 @@ const ViewLeaveApplicationModal: FunctionComponent<ViewLeaveApplicationModalProp
     }
   );
 
+  // late filing check: return to work (first DTR log after the leave) vs. date of filing
+  const { data: swrFilingCheck } = useSWR(
+    modalState && rowData?.id ? `/leave-application/filing-check/${rowData.id}` : null,
+    fetcherEMS,
+    {
+      shouldRetryOnError: false,
+      revalidateOnFocus: false,
+    }
+  );
+  const filingCheck = swrFilingCheck?.data as
+    | {
+        dateOfFiling: string;
+        firstLeaveDate: string | null;
+        lastLeaveDate: string | null;
+        markedLateFiling: boolean;
+        result:
+          | 'no_dates'
+          | 'filed_before_or_during_leave'
+          | 'no_return_found'
+          | 'filed_before_return'
+          | 'filed_on_return'
+          | 'filed_after_return';
+        returnDate: string | null;
+        workedDaysBeforeFiling: number;
+      }
+    | undefined;
+  const fmt = (d?: string | null) => (d ? dayjs(d).format('MMM DD, YYYY') : '-');
+  const filingCheckView = (() => {
+    if (!filingCheck || filingCheck.result === 'no_dates') return null;
+    const filed = fmt(filingCheck.dateOfFiling);
+    switch (filingCheck.result) {
+      case 'filed_before_or_during_leave':
+        return {
+          type: 'success' as const,
+          text: `Filed on ${filed}, on or before the last leave date (${fmt(filingCheck.lastLeaveDate)}). Not late.`,
+        };
+      case 'filed_before_return':
+        return {
+          type: 'success' as const,
+          text: `Filed on ${filed}, before returning to work on ${fmt(
+            filingCheck.returnDate
+          )} (first time log after the leave). Not late.`,
+        };
+      case 'filed_on_return':
+        return {
+          type: 'success' as const,
+          text: `Filed on ${filed}, the day of returning to work (first time log after the leave). Not late.`,
+        };
+      case 'filed_after_return':
+        return {
+          type: 'warning' as const,
+          text: `Returned to work on ${fmt(
+            filingCheck.returnDate
+          )} (first time log after the leave) but filed on ${filed}, after ${
+            filingCheck.workedDaysBeforeFiling
+          } day(s) of work. Late filing.`,
+        };
+      case 'no_return_found':
+        return {
+          type: 'info' as const,
+          text: `Filed on ${filed}. No time log after the leave yet, so the return to work cannot be checked.`,
+        };
+      default:
+        return null;
+    }
+  })();
+
   // Get the year from the Date of Filing
   const yearFromDateOfFiling = dayjs(leaveApplicationDetails.leaveApplicationBasicInfo?.dateOfFiling).format('YYYY');
 
@@ -616,6 +683,15 @@ const ViewLeaveApplicationModal: FunctionComponent<ViewLeaveApplicationModalProp
                 <hr />
 
                 {/* TRAIL OF APPROVAL */}
+                {filingCheckView ? (
+                  <div className="px-7 pb-2">
+                    <AlertNotification
+                      alertType={filingCheckView.type}
+                      notifMessage={filingCheckView.text}
+                      dismissible={false}
+                    />
+                  </div>
+                ) : null}
                 <div className="grid grid-cols-1 grid-rows-1 px-7 sm:gap-2 md:gap:2 lg:gap-0">
                   <LabelValue
                     label="Date of Filing: "
