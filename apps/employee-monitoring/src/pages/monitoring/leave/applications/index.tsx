@@ -289,7 +289,7 @@ const Index = () => {
           ) : (
             <div className="flex flex-row flex-wrap justify-between">
               <form
-                className="flex flex-col order-2 gap-1"
+                className="flex flex-col items-start order-2 w-full gap-1 mb-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (dateFrom && dateTo && !rangeError) setAppliedRange({ from: dateFrom, to: dateTo });
