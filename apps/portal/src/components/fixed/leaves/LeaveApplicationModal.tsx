@@ -18,6 +18,7 @@ import { LeaveName, MonetizationType } from 'libs/utils/src/lib/enums/leave.enum
 import { useLeaveLedgerStore } from 'apps/portal/src/store/leave-ledger.store';
 import { LeaveLedgerEntry } from 'libs/utils/src/lib/types/leave-ledger-entry.type';
 import { format, isValid } from 'date-fns';
+import dayjs from 'dayjs';
 import { EditorContent, useEditor } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
@@ -233,6 +234,33 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
   const [finalForcedLeaveBalance, setFinalForcedLeaveBalance] = useState<number>(0);
   const [finalSickLeaveBalance, setFinalSickLeaveBalance] = useState<number>(0);
   const [finalSpecialPrivilegeBalance, setFinalSpecialPrivilegeBalance] = useState<number>(0);
+  // SPL (last year): separate option until Jan 31 for December dates of last year, charged to last year's SPL
+  // (SPL is non-cumulative; last year's unused SPL is forfeited after Jan 31). Shown only if last year's SPL balance
+  // is at least 1 and there is no pending SPL application for last year's dates.
+  const [splPreviousYear, setSplPreviousYear] = useState<boolean>(false);
+  const splThisYear = dayjs().year();
+  const splLateFilingOpen = dayjs().format('MM-DD') <= '01-31';
+  const splDateYears = Array.from(new Set((leaveDates ?? []).map((d) => dayjs(d).year())));
+  const isMixedYearSpl = splDateYears.length > 1;
+  const isPrevYearSpl = splPreviousYear;
+  const { data: swrPrevYearLedger } = useSWR(
+    modalState && splLateFilingOpen && employeeDetails.user._id && employeeDetails.profile.companyId
+      ? `${process.env.NEXT_PUBLIC_EMPLOYEE_MONITORING_URL}/v1/leave/ledger/${employeeDetails.user._id}/${
+          employeeDetails.profile.companyId
+        }/${splThisYear - 1}`
+      : null,
+    fetchWithToken,
+    { revalidateOnFocus: false }
+  );
+  const prevYearSplBalance = Array.isArray(swrPrevYearLedger) && swrPrevYearLedger.length > 0
+    ? Number(swrPrevYearLedger[swrPrevYearLedger.length - 1]?.specialPrivilegeLeaveBalance ?? 0)
+    : 0;
+  const hasPendingPrevYearSpl = (pendingleavesList ?? []).some(
+    (leave) =>
+      leave.leaveName === LeaveName.SPECIAL_PRIVILEGE &&
+      (leave.leaveDates ?? []).some((d) => dayjs(d).year() === splThisYear - 1)
+  );
+  const showSplPreviousYearOption = splLateFilingOpen && prevYearSplBalance >= 1 && !hasPendingPrevYearSpl;
   const [finalWellnessLeaveBalance, setFinalWellnessLeaveBalance] = useState<number>(0);
 
   //ROUNDED OFF LEAVE CREDITS
@@ -363,7 +391,11 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
 
   const handleTypeOfLeave = (e: string) => {
     setLeaveObject(e);
-    const leave = JSON.parse(e) as LeaveBenefitOptions;
+    const parsed = JSON.parse(e) as LeaveBenefitOptions & { splPreviousYear?: boolean };
+    const { splPreviousYear: prevYear, ...leave } = parsed;
+    setSplPreviousYear(!!prevYear);
+    // last year's dates are always a late filing (justification letter required)
+    handleTypeOfFiling(!!prevYear);
     setValue('typeOfLeaveDetails', leave);
     setLeaveDateFrom(null);
     setLeaveDateTo(null);
@@ -456,9 +488,10 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
     setLessVlFL(0);
     // setSickLeaveInput(0);
     setSelectedLeaveMonetizationType(null);
-    setLateFiling(false);
-    setValue('isLateFiling', false);
-  }, [watch('typeOfLeaveDetails.leaveName')]);
+    // SPL (last year) is always a late filing
+    setLateFiling(splPreviousYear);
+    setValue('isLateFiling', splPreviousYear);
+  }, [watch('typeOfLeaveDetails.leaveName'), splPreviousYear]);
 
   useEffect(() => {
     setValue('employeeId', employeeDetails.employmentDetails.userId);
@@ -751,6 +784,10 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
         handlePostError('Insufficient Special Privilege Leave Credits.');
       } else if (finalWellnessLeaveBalance < 0 && watch('typeOfLeaveDetails.leaveName') === LeaveName.WELLNESS) {
         handlePostError('Insufficient Wellness Leave Credits.');
+      } else if (isMixedYearSpl && watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE) {
+        handlePostError(
+          `File ${splThisYear - 1} and ${splThisYear} Special Privilege Leave dates as separate applications.`
+        );
       } else if (leaveDates.length > 3 && watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE) {
         handlePostError('Special Privilege Leave can only be applied for a maximum of 3 days.');
       } else if (leaveDates.length > 3 && watch('typeOfLeaveDetails.leaveName') === LeaveName.WELLNESS) {
@@ -872,14 +909,18 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
     setFinalVacationLeaveBalance(vacationLeaveBalance - leaveDates.length);
     setFinalSickLeaveBalance(Number(sickLeaveBalance - leaveDates.length));
     setFinalForcedLeaveBalance(forcedLeaveBalance - leaveDates.length);
-    setFinalSpecialPrivilegeBalance(specialPrivilegeLeaveBalance - leaveDates.length);
+    // SPL is non-cumulative: last year's dates (filed late until Jan 31) are charged to last year's 3 days, not to this
+    // year's balance; the API checks last year's remaining days
+    setFinalSpecialPrivilegeBalance(
+      isPrevYearSpl ? prevYearSplBalance - leaveDates.length : specialPrivilegeLeaveBalance - leaveDates.length
+    );
     setFinalWellnessLeaveBalance(wellnessLeaveBalance - leaveDates.length);
 
     //update rounded off leave credits also
     setRoundedFinalVacationLeaveBalance(Math.round(vacationLeaveBalance) - leaveDates.length);
     setRoundedFinalForcedLeaveBalance(Math.round(forcedLeaveBalance) - leaveDates.length);
     setRoundedFinalSickLeaveBalance(Math.round(sickLeaveBalance) - leaveDates.length);
-  }, [leaveDates, watch('typeOfLeaveDetails.leaveName')]);
+  }, [leaveDates, watch('typeOfLeaveDetails.leaveName'), isPrevYearSpl, prevYearSplBalance]);
 
   //compute leave monetization
   const getLeaveBalanceInput = (credits: number) => {
@@ -1281,6 +1322,24 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
                     />
                   ) : null}
 
+                  {isPrevYearSpl && watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE ? (
+                    <AlertNotification
+                      alertType="info"
+                      notifMessage={`SPL (${splThisYear - 1}): select December ${splThisYear - 1} dates only. Charged to your ${splThisYear - 1} SPL (${prevYearSplBalance} left), not to ${splThisYear}. Available until January 31, ${splThisYear}; unused ${splThisYear - 1} SPL is forfeited after that.`}
+                      dismissible={false}
+                      className="mb-1"
+                    />
+                  ) : null}
+
+                  {isMixedYearSpl && watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE ? (
+                    <AlertNotification
+                      alertType="warning"
+                      notifMessage={`You selected ${splThisYear - 1} and ${splThisYear} dates. File them as separate applications.`}
+                      dismissible={false}
+                      className="mb-1"
+                    />
+                  ) : null}
+
                   {/* Special Privilege Leave Balance Notifications */}
                   {finalSpecialPrivilegeBalance < 0 &&
                   watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE ? (
@@ -1442,6 +1501,16 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
                             ))
                           : null
                       }
+                      {showSplPreviousYearOption &&
+                      allowedLeaveBenefits?.some((item) => item.leaveName === LeaveName.SPECIAL_PRIVILEGE) ? (
+                        <option
+                          value={`{"id":"${
+                            allowedLeaveBenefits.find((item) => item.leaveName === LeaveName.SPECIAL_PRIVILEGE)?.id
+                          }", "leaveName":"${LeaveName.SPECIAL_PRIVILEGE}", "splPreviousYear":true}`}
+                        >
+                          {`SPL (${splThisYear - 1})`}
+                        </option>
+                      ) : null}
                     </select>
                   </div>
                 </div>
@@ -1936,17 +2005,18 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
                           clickableDate={true}
                           leaveName={watch('typeOfLeaveDetails.leaveName')}
                           isLateFiling={lateFiling}
+                          splPreviousYear={splPreviousYear}
                         />
                       )}
                     </div>
 
-                    {watch('typeOfLeaveDetails.leaveName') === LeaveName.LEAVE_WITHOUT_PAY ||
+                    {!splPreviousYear && (watch('typeOfLeaveDetails.leaveName') === LeaveName.LEAVE_WITHOUT_PAY ||
                     watch('typeOfLeaveDetails.leaveName') === LeaveName.FORCED ||
                     watch('typeOfLeaveDetails.leaveName') === LeaveName.VACATION ||
                     watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE ||
                     watch('typeOfLeaveDetails.leaveName') === LeaveName.SOLO_PARENT ||
                     watch('typeOfLeaveDetails.leaveName') === LeaveName.SICK ||
-                    watch('typeOfLeaveDetails.leaveName') === LeaveName.WELLNESS ? (
+                    watch('typeOfLeaveDetails.leaveName') === LeaveName.WELLNESS) ? (
                       <div className="flex flex-col gap-1 w-full bg-slate-100 text-sm p-2 mt-1">
                         <div className="flex gap-2 items-center justify-start rounded ">
                           <label className="text-sm font-medium text-slate-500 whitespace-nowrap">
@@ -2072,7 +2142,7 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
                           {watch('typeOfLeaveDetails.leaveName') !== LeaveName.MONETIZATION &&
                           watch('typeOfLeaveDetails.leaveName') !== LeaveName.TERMINAL ? (
                             <td className="border border-slate-200 p-1 text-center text-sm">
-                              {Number(specialPrivilegeLeaveBalance).toFixed(3)}
+                              {Number(isPrevYearSpl ? prevYearSplBalance : specialPrivilegeLeaveBalance).toFixed(3)}
                             </td>
                           ) : null}
                           {watch('typeOfLeaveDetails.leaveName') !== LeaveName.MONETIZATION &&
@@ -2289,7 +2359,7 @@ export const LeaveApplicationModal = ({ modalState, setModalState, closeModalAct
                             >
                               {watch('typeOfLeaveDetails.leaveName') === LeaveName.SPECIAL_PRIVILEGE
                                 ? Number(finalSpecialPrivilegeBalance).toFixed(3)
-                                : Number(specialPrivilegeLeaveBalance).toFixed(3)}
+                                : Number(isPrevYearSpl ? prevYearSplBalance : specialPrivilegeLeaveBalance).toFixed(3)}
                             </td>
                           ) : null}
 
