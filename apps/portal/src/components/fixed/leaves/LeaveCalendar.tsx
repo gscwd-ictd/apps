@@ -33,6 +33,8 @@ type CalendarProps = {
   type: string; // single or range
   leaveName: string;
   isLateFiling?: boolean;
+  /** SPL (last year): only December of last year can be selected */
+  splPreviousYear?: boolean;
   /** editing a leave application: its own dates are not unavailable */
   editLeaveApplicationId?: string;
 };
@@ -42,6 +44,7 @@ export default function Calendar({
   clickableDate = true,
   leaveName,
   isLateFiling = false,
+  splPreviousYear = false,
   editLeaveApplicationId,
 }: CalendarProps) {
   const [isSearchingForLastDay, setIsSearchingForLastDay] = useState<boolean>(false);
@@ -108,6 +111,14 @@ export default function Calendar({
     setSelectedDates([]);
   }, [leaveName]);
 
+  // SPL (last year) opens on December of last year; regular SPL on the current month
+  useEffect(() => {
+    if (leaveName !== LeaveName.SPECIAL_PRIVILEGE) return;
+    setSelectedDates([]);
+    const now = dayjs(swrUnavailableDates?.dateTimeNow ?? undefined);
+    setCurrentMonth(splPreviousYear ? `Dec-${now.year() - 1}` : now.format('MMM-YYYY'));
+  }, [splPreviousYear, leaveName]);
+
   // Initial zustand state update
   useEffect(() => {
     if (swrIsLoading) {
@@ -129,7 +140,11 @@ export default function Calendar({
       setFutureLeaveCount(futureLeaves);
       setToday(swrUnavailableDates?.dateTimeNow); //local date state
       setServerDate(swrUnavailableDates?.dateTimeNow); //server date saved on store
-      setCurrentMonth(dayjs(swrUnavailableDates?.dateTimeNow).format('MMM-YYYY'));
+      setCurrentMonth(
+        splPreviousYear && leaveName === LeaveName.SPECIAL_PRIVILEGE
+          ? `Dec-${dayjs(swrUnavailableDates?.dateTimeNow).year() - 1}`
+          : dayjs(swrUnavailableDates?.dateTimeNow).format('MMM-YYYY')
+      );
     }
 
     if (!isEmpty(swrError)) {
@@ -213,7 +228,26 @@ export default function Calendar({
       setSelectedDay(day);
       const specifiedDate = format(day, 'yyyy-MM-dd');
 
-      if ((leaveName === LeaveName.FORCED || leaveName === LeaveName.WELLNESS) && DateFormatter(day, 'MM') === '12') {
+      const serverYear = Number(dayjs(swrUnavailableDates?.dateTimeNow ?? undefined).format('YYYY'));
+      const splDateOutOfRange =
+        leaveName === LeaveName.SPECIAL_PRIVILEGE &&
+        (splPreviousYear
+          ? // SPL (last year): December of last year only
+            specifiedDate < `${serverYear - 1}-12-01` || specifiedDate > `${serverYear - 1}-12-31`
+          : // SPL: current year only
+            Number(DateFormatter(day, 'YYYY')) !== serverYear);
+
+      if (splDateOutOfRange) {
+        //do nothing - date outside the allowed SPL year
+      } else if (
+        leaveName === LeaveName.SPECIAL_PRIVILEGE &&
+        splPreviousYear &&
+        !selectedDates.includes(specifiedDate) &&
+        !swrUnavailableDates?.unavailableDates?.some((item) => item.date === specifiedDate)
+      ) {
+        //SPL (last year): any free December date (filed late)
+        setSelectedDates((selectedDates) => [...selectedDates, specifiedDate]);
+      } else if ((leaveName === LeaveName.FORCED || leaveName === LeaveName.WELLNESS) && DateFormatter(day, 'MM') === '12') {
         //do nothing
         //if filing for FL/WELLNESS, cannot select December dates
       } else if (
